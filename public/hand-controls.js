@@ -1,5 +1,5 @@
 import { isPinching, dist2D, handScale, GestureDebouncer } from './gestures.js';
-import { createAirGestures } from './air-gestures.js';
+import { createAirGestures } from './air-gestures.js?v=2';
 
 // Gesture state is separate from rendering so lost tracking and pose changes
 // re-anchor instead of making the model jump. All points are screen pixels.
@@ -60,7 +60,7 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
       return;
     }
     if (air.coasting) air.stop();
-    if (lastTime !== null && now - lastTime > 250) reset({ preservePalmMenu: true });
+    if (lastTime !== null && now - lastTime > 650) reset({ preservePalmMenu: true });
     const dt = lastTime === null ? 1 / 30 : Math.max(0.001, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
 
@@ -140,7 +140,7 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
           uiDrag = false;
           suppressPan = true;
         }
-        const tapped = pinchTarget && !dragging && (releaseStarted ?? now) - pinchStarted < 520;
+        const tapped = pinchTarget && !dragging && (releaseStarted ?? now) - pinchStarted < 750;
         const target = pinchTarget;
         suppressPan = Boolean(target) && !tapped;
         pinchTarget = null;
@@ -217,7 +217,7 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
       }
       if (pinchTarget) {
         const travelled = Math.hypot(smoothPointer.x - pinchOrigin.x, smoothPointer.y - pinchOrigin.y);
-        dragging ||= travelled >= 22 || now - pinchStarted >= 480;
+        dragging ||= travelled >= 22 || now - pinchStarted >= 700;
         if (dragging) grab.move(smoothPointer);
       } else if (previous) {
         rotate(smoothPointer.x - previous.x, smoothPointer.y - previous.y);

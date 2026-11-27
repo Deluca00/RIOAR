@@ -75,7 +75,7 @@ body.ar-glasses-mode #hand-skeleton-canvas {
     left: 0;
     width: 100vw;
     height: 100vh;
-    z-index: 20;
+    z-index: 170;
     pointer-events: none;
     transform: scaleX(-1);
 }
@@ -84,7 +84,7 @@ body.ar-glasses-mode #hand-skeleton-canvas {
 .spatial-cursor {
     position: fixed;
     pointer-events: none;
-    z-index: 90;
+    z-index: 190;
     transform: translate(-50%, -50%);
     transition: opacity 0.15s ease;
 }
@@ -819,7 +819,7 @@ html, body { background: #02070d; font-family: var(--font-body); letter-spacing:
 /* AR interaction rail: vertical placement avoids the hand area at the bottom. */
 .action-buttons { top: 50%; right: 18px; left: auto; bottom: auto; transform: translateY(-50%); width: 148px; max-width: none; flex-direction: column; align-items: stretch; gap: 5px; padding: 6px; }
 .action-buttons { z-index: 110; }
-.spatial-cursor { z-index: 120; }
+.spatial-cursor { z-index: 190; }
 .action-buttons .hud-btn { width: 100%; text-align: left; white-space: nowrap; }
 .action-buttons #btn-open-library { order: -1; }
 body.inspecting .action-buttons { left: 18px; right: auto; top: 63%; transform: translateY(-50%); }
@@ -2093,40 +2093,69 @@ body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--bottom-bar > .ar-bottom-
 body.ar-glasses-mode.ar-stereo-mode > .ar-bottom-bar { left: var(--ar-eye-left, 29vw); }
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--bottom-bar > .ar-bottom-bar { left: var(--ar-eye-right, 71vw); }
 
+body.ar-stereo-mode #webgl-container > #detail-tools,
+body.ar-stereo-mode.inspecting #webgl-container > #detail-tools,
+body.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-tools,
 body.ar-glasses-mode.ar-stereo-mode #webgl-container > #detail-tools,
+body.ar-glasses-mode.ar-stereo-mode.inspecting #webgl-container > #detail-tools,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-tools {
+    position: fixed;
+    top: calc(var(--ar-top-offset, 0px) + 10vh + 4px) !important;
     left: var(--ar-eye-left, 29vw);
     right: auto;
-    transform: translateX(-50%) translate(var(--stereo-detail-tools-x, 0px), var(--stereo-detail-tools-y, 0px)) scale(.70);
+    width: max-content;
+    transform: translateX(-50%) translate(var(--stereo-detail-tools-x, 0px), var(--stereo-detail-tools-y, 0px)) scale(.66);
     transform-origin: top center;
 }
-body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-tools { left: var(--ar-eye-right, 71vw); }
+body.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-tools,
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-tools {
+    left: var(--ar-eye-right, 71vw);
+}
 
+body.ar-stereo-mode > .cad-panel,
+body.ar-stereo-mode.inspecting > .cad-panel,
+body.ar-stereo-mode.has-top-offset > .cad-panel,
+body.ar-stereo-mode.has-top-offset.inspecting > .cad-panel,
+body.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel,
 body.ar-glasses-mode.ar-stereo-mode > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
-    left: calc(var(--ar-eye-left, 29vw) + 10vw);
-    right: auto;
-    width: min(28vw, 430px);
-    max-width: 28vw;
-    transform: translateX(-50%) translate(var(--stereo-inspection-x, 0px), var(--stereo-inspection-y, 0px)) scale(.78);
-    transform-origin: top center;
-}
-body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
-    left: calc(var(--ar-eye-right, 71vw) + 10vw);
-}
-
-/* The inspection state has an older full-screen rule with a `right` anchor.
-   Clear that anchor explicitly, otherwise it fights the eye-cell `left` and
-   stretches the left card across the centre seam. */
+body.ar-glasses-mode.ar-stereo-mode.inspecting > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .cad-panel,
 body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting .stereo-hud-mirror--inspection > .cad-panel {
-    top: calc(var(--ar-top-offset, 0px) + 48px) !important;
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
+    position: fixed;
+    top: calc(var(--ar-top-offset, 0px) + 10vh + 44px) !important;
+    left: calc(var(--ar-eye-left, 29vw) + 12vw);
     right: auto !important;
     bottom: auto !important;
-    max-height: calc(100vh - var(--ar-top-offset, 0px) - 66px) !important;
-    transform: translateX(-50%) translate(var(--stereo-inspection-x, 0px), var(--stereo-inspection-y, 0px)) scale(.78) !important;
+    width: min(19vw, 240px);
+    max-width: 19.5vw;
+    max-height: calc((100vh - var(--ar-top-offset, 0px) - 20vh - 50px) / 0.82) !important;
+    padding: 9px 10px;
+    transform: translateX(-50%) translate(var(--stereo-inspection-x, 0px), var(--stereo-inspection-y, 0px)) scale(.82) !important;
     transform-origin: top center !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 240, 255, .45) rgba(2, 12, 20, .6);
 }
+body.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
+    left: calc(var(--ar-eye-right, 71vw) + 12vw);
+}
+
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar { width: 4px; }
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar-track { background: rgba(2, 12, 20, .6); }
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, .45); }
+
+body.ar-stereo-mode .cad-panel .cad-header { padding-bottom: 5px; margin-bottom: 6px; }
+body.ar-stereo-mode .cad-panel .spec-title { font-size: 13px; line-height: 1.2; }
+body.ar-stereo-mode .cad-panel .spec-code { font-size: 9px; }
+body.ar-stereo-mode .cad-panel .diagnostic-readout { margin: 7px 0 6px; padding: 6px; }
+body.ar-stereo-mode .cad-panel #vibration-scope { height: 38px; }
+body.ar-stereo-mode .cad-panel .diagnostic-metrics { margin-top: 5px; gap: 3px; }
+body.ar-stereo-mode .cad-panel .diagnostic-readout p { margin-top: 5px; font-size: 8.5px; line-height: 1.35; }
+body.ar-stereo-mode .cad-panel .cad-meta-details { margin-top: 5px; }
+body.ar-stereo-mode .cad-panel .cad-meta-details summary { padding: 5px 1px; font-size: 9px; }
+body.ar-stereo-mode .cad-panel .spec-desc,
+body.ar-stereo-mode .cad-panel .inspection-help { font-size: 9.5px; line-height: 1.35; margin-top: 5px; }
 
 body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel {
@@ -2174,11 +2203,47 @@ body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--bottom-bar
     cursor: grab;
     touch-action: none;
 }
-body.ar-stereo-mode .stereo-panel-drag-handle { display: block; }
+body.ar-stereo-mode .stereo-panel-drag-handle,
+.cad-panel .stereo-panel-drag-handle,
+.detail-tools .stereo-panel-drag-handle,
+.ar-optics-panel .stereo-panel-drag-handle,
+.telemetry-rail .stereo-panel-drag-handle { display: block; }
 body.is-dragging-stereo-panel .stereo-panel-drag-handle,
-body.ar-stereo-mode .stereo-panel-drag-handle:active { cursor: grabbing; color: var(--gold-accent); border-color: var(--gold-accent); }
+.stereo-panel-drag-handle:active { cursor: grabbing; color: var(--gold-accent); border-color: var(--gold-accent); }
+.cad-header, .optics-header, .telemetry-rail__head { cursor: grab; user-select: none; -webkit-user-select: none; }
+body.is-dragging-stereo-panel .cad-header,
+body.is-dragging-stereo-panel .optics-header,
+body.is-dragging-stereo-panel .telemetry-rail__head { cursor: grabbing; }
+body.is-dragging-stereo-panel .cad-panel,
+body.is-dragging-stereo-panel .detail-tools,
+body.is-dragging-stereo-panel .ar-optics-panel,
+body.is-dragging-stereo-panel .telemetry-rail { transition: none !important; }
+body:not(.ar-stereo-mode) .cad-panel:not(.hidden) {
+    transform: translate(var(--panel-inspection-x, 0px), var(--panel-inspection-y, 0px));
+}
+body.ar-glasses-mode:not(.ar-stereo-mode).has-top-offset .cad-panel:not(.hidden) {
+    transform: translate(var(--panel-inspection-x, 0px), var(--panel-inspection-y, 0px)) scale(0.86);
+}
+body:not(.ar-stereo-mode).inspecting .detail-tools {
+    transform: translateX(-50%) translate(var(--panel-detail-tools-x, 0px), var(--panel-detail-tools-y, 0px));
+}
+body:not(.ar-stereo-mode) .ar-optics-panel:not([hidden]) {
+    transform: translate(var(--panel-optics-x, 0px), var(--panel-optics-y, 0px));
+}
+body.ar-glasses-mode:not(.ar-stereo-mode).has-top-offset .ar-optics-panel:not([hidden]) {
+    transform: translate(var(--panel-optics-x, 0px), var(--panel-optics-y, 0px)) scale(0.86);
+}
+body:not(.ar-stereo-mode) .telemetry-rail {
+    transform: translate(var(--panel-telemetry-x, 0px), var(--panel-telemetry-y, 0px));
+}
 body.ar-stereo-mode .ar-bottom-bar .stereo-panel-drag-handle { top: -25px; }
-body.ar-stereo-mode .telemetry-rail .stereo-panel-drag-handle { top: 4px; }
+.telemetry-rail .stereo-panel-drag-handle { top: 8px; right: 6px; min-width: 0; padding: 2px 4px; font-size: 8px; }
+body.ar-stereo-mode .telemetry-rail .stereo-panel-drag-handle { top: 4px; right: 7px; }
+.detail-tools .stereo-panel-drag-handle { position: static; align-self: center; flex-shrink: 0; }
+.cad-panel .stereo-panel-drag-handle { top: 16px; right: 44px; }
+body.ar-stereo-mode .cad-panel .stereo-panel-drag-handle { top: 8px; right: 30px; }
+.ar-optics-panel .stereo-panel-drag-handle { top: 14px; right: 42px; }
+body.ar-stereo-mode .ar-optics-panel .stereo-panel-drag-handle { top: 10px; right: 36px; }
 
 /* --------------------------------------------------------------------------
    Triton 2-Ring Concentric Palm Radial Launcher (AR Stereo + Optional Mode)
@@ -2196,7 +2261,7 @@ body.ar-stereo-mode.palm-launcher-mode:not(.palm-dock-visible) .stereo-hud-mirro
 .palm-radial-layer {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: 180;
     pointer-events: none;
     overflow: hidden;
     user-select: none;

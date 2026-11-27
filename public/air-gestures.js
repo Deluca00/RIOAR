@@ -125,7 +125,7 @@ export function createAirGestures({ project, rotation, zoom, status }) {
   function tick(dt) {
     dt = Math.max(0, Math.min(dt, 0.05));
     quiet += dt;
-    if (active && quiet > 0.2) stop(); // A stalled tracker is not a deliberate fling.
+    if (active && quiet > 0.55) stop(); // A stalled tracker is not a deliberate fling.
     if (coast <= 0) return;
     const decay = Math.exp(-3.8 * dt);
     rotation.swipe(velocity.x * (1 - decay) / 3.8, velocity.y * (1 - decay) / 3.8);

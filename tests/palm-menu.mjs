@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import {
   getLeftPalmFacingScore,
+  resolvePhysicalSide,
   selectPalmAnchorAndPointer,
 } from '../public/palm-menu.js';
 
@@ -90,11 +91,46 @@ function runUnitChecks() {
   const scoreRot = getLeftPalmFacingScore(leftRot, project);
   assert(scoreRot > 0.5, `Expected 45deg rotated left palm-up score > 0.5, got ${scoreRot}`);
 
+  assert.equal(resolvePhysicalSide('Left', true), 'Left');
+  assert.equal(resolvePhysicalSide('Right', true), 'Right');
+  assert.equal(resolvePhysicalSide('Left', false), 'Right');
+  assert.equal(resolvePhysicalSide('Right', false), 'Left');
+  assert.equal(resolvePhysicalSide(null, true), null);
+
   const rightPointer = makePalmLandmarks({ cx: 580, cy: 700, palmUp: false, open: false, pinching: true });
-  const picked = selectPalmAnchorAndPointer([leftUp, rightPointer], project, { isOpen: false });
+  const picked = selectPalmAnchorAndPointer([leftUp, rightPointer], project, {
+    isOpen: false,
+    isGlassesPov: true,
+    handedness: [[{ categoryName: 'Left', score: 0.96 }], [{ categoryName: 'Right', score: 0.96 }]],
+  });
   assert.equal(picked.anchor?.index, 0, 'Anchor should be the left open palm-up hand');
-  assert.equal(picked.pointer?.index, 1, 'Pointer should be the second hand');
+  assert.equal(picked.pointer?.index, 1, 'Pointer should be the right hand');
   assert.equal(picked.pointer?.pinching, true, 'Pointer should carry pinch state');
+
+  // Right back-of-hand has identical 2D winding (+0.627) as left palm, so handedness must reject it.
+  const rightBackRejected = selectPalmAnchorAndPointer([leftUp], project, {
+    isOpen: false,
+    isGlassesPov: true,
+    handedness: [[{ categoryName: 'Right', score: 0.96 }]],
+  });
+  assert.equal(rightBackRejected.anchor, null, 'Right back-of-hand must never anchor the menu');
+
+  // Raising both hands with backs facing camera (Left back + Right back) must not open menu.
+  const bothBacksRejected = selectPalmAnchorAndPointer([leftDown, leftUp], project, {
+    isOpen: false,
+    isGlassesPov: true,
+    handedness: [[{ categoryName: 'Left', score: 0.96 }], [{ categoryName: 'Right', score: 0.96 }]],
+  });
+  assert.equal(bothBacksRejected.anchor, null, 'Both hands backs-facing-camera must not anchor the menu');
+
+  // Swapped detector order ([Right, Left]) must still lock anchor=Left and pointer=Right.
+  const swapped = selectPalmAnchorAndPointer([rightPointer, leftUp], project, {
+    isOpen: false,
+    isGlassesPov: true,
+    handedness: [[{ categoryName: 'Right', score: 0.95 }], [{ categoryName: 'Left', score: 0.95 }]],
+  });
+  assert.equal(swapped.anchor?.index, 1, 'Swapped order must still pick Left hand as anchor');
+  assert.equal(swapped.pointer?.index, 0, 'Swapped order must still pick Right hand as pointer');
 
   console.log(
     `PASS Unit checks: scoreUp=${scoreUp.toFixed(3)}, scoreDown=${scoreDown.toFixed(3)}, scoreRot45=${scoreRot.toFixed(3)}`,
@@ -261,13 +297,45 @@ export async function testPalmMenu(page) {
 
         return absPts.map(([sx, sy]) => this.screenToNorm(sx, sy));
       },
-      sendHands(hands, nowMs) {
-        window.app.onHandTrackingResults({ landmarks: hands }, nowMs);
+      sendHands(hands, nowMs, handedness = null) {
+        const payload = { landmarks: hands };
+        if (handedness) {
+          payload.handedness = handedness.map(cat => [{ categoryName: cat, score: 0.96 }]);
+        }
+        window.app.onHandTrackingResults(payload, nowMs);
       },
     };
   });
 
-  // 2. Hold left palm-up >250ms to open launcher and validate dual-eye stereo bounds.
+  // 1b. Negative checks: back-of-hands & Right hand alone must NEVER open the menu.
+  const falseOpenChecks = await page.evaluate(() => {
+    const t = window.__palmTest;
+    const rightBackSame2D = t.makeHand({ cx: 950, cy: 700, palmUp: true, open: true });
+    t.sendHands([rightBackSame2D], 1000, ['Right']);
+    t.sendHands([rightBackSame2D], 1180, ['Right']);
+    t.sendHands([rightBackSame2D], 1360, ['Right']);
+    const afterRightBack = window.app.palmMenu.isOpen();
+
+    const leftBack = t.makeHand({ cx: 400, cy: 700, palmUp: false, open: true });
+    t.sendHands([leftBack, rightBackSame2D], 1500, ['Left', 'Right']);
+    t.sendHands([leftBack, rightBackSame2D], 1680, ['Left', 'Right']);
+    t.sendHands([leftBack, rightBackSame2D], 1860, ['Left', 'Right']);
+    const afterBothBacks = window.app.palmMenu.isOpen();
+
+    const rightPalmUp = t.makeHand({ cx: 950, cy: 700, palmUp: false, open: true });
+    t.sendHands([rightPalmUp], 2000, ['Right']);
+    t.sendHands([rightPalmUp], 2180, ['Right']);
+    t.sendHands([rightPalmUp], 2360, ['Right']);
+    const afterRightPalm = window.app.palmMenu.isOpen();
+
+    t.sendHands([], 2400, []);
+    return { afterRightBack, afterBothBacks, afterRightPalm };
+  });
+  assert.equal(falseOpenChecks.afterRightBack, false, 'Right back-of-hand must NOT open menu');
+  assert.equal(falseOpenChecks.afterBothBacks, false, 'Both hands backs-facing-camera must NOT open menu');
+  assert.equal(falseOpenChecks.afterRightPalm, false, 'Right palm-up alone must NOT open menu');
+
+  // 2. Hold left palm-up >= 320ms (> 280ms) to open launcher and validate dual-eye stereo bounds.
   const openSnap = await page.evaluate(() => {
     const t = window.__palmTest;
     const anchor = { cx: 400, cy: 700 };
@@ -275,9 +343,9 @@ export async function testPalmMenu(page) {
     const rightPointerIdle = t.makeHand({
       cx: 650, cy: 760, palmUp: false, open: false, pinching: false, tipTarget: { x: 640, y: 740 },
     });
-    t.sendHands([leftHand, rightPointerIdle], 1000);
-    t.sendHands([leftHand, rightPointerIdle], 1140);
-    t.sendHands([leftHand, rightPointerIdle], 1280);
+    t.sendHands([leftHand, rightPointerIdle], 2500, ['Left', 'Right']);
+    t.sendHands([leftHand, rightPointerIdle], 2670, ['Left', 'Right']);
+    t.sendHands([leftHand, rightPointerIdle], 2840, ['Left', 'Right']);
     return {
       isOpen: window.app.palmMenu.isOpen(),
       snap: window.app.palmMenu.getStateSnapshot(),
@@ -286,7 +354,7 @@ export async function testPalmMenu(page) {
     };
   });
 
-  assert.equal(openSnap.isOpen, true, 'palmMenu must open after holding left palm-up > 220ms');
+  assert.equal(openSnap.isOpen, true, 'palmMenu must open after holding left palm-up > 280ms');
   assert(openSnap.snap.leftRect, 'Left eye SVG bounds must exist');
   assert(openSnap.snap.rightRect, 'Right eye SVG bounds must exist');
   assert(
@@ -315,8 +383,8 @@ export async function testPalmMenu(page) {
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
     const ptrHover = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: false, tipTarget });
     const ptrPinch = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: true, tipTarget });
-    t.sendHands([leftHand, ptrHover], 2000);
-    t.sendHands([leftHand, ptrPinch], 2050);
+    t.sendHands([leftHand, ptrHover], 3550, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrPinch], 3600, ['Left', 'Right']);
     return window.app.palmMenu.getStateSnapshot();
   });
   assert.equal(toolsSnap.submenuOpen, true, 'Pinching tools must open concentric Ring 2');
@@ -338,8 +406,8 @@ export async function testPalmMenu(page) {
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
     const ptrHover = t.makeHand({ cx: 600, cy: 700, palmUp: false, open: false, pinching: false, tipTarget });
     const ptrPinch = t.makeHand({ cx: 600, cy: 700, palmUp: false, open: false, pinching: true, tipTarget });
-    t.sendHands([leftHand, ptrHover], 2800);
-    t.sendHands([leftHand, ptrPinch], 2850);
+    t.sendHands([leftHand, ptrHover], 4300, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrPinch], 4350, ['Left', 'Right']);
     return {
       isExploded: window.app.explodedView.isExploded,
       snap: window.app.palmMenu.getStateSnapshot(),
@@ -360,8 +428,8 @@ export async function testPalmMenu(page) {
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
     const ptrHover = t.makeHand({ cx: 620, cy: 820, palmUp: false, open: false, pinching: false, tipTarget });
     const ptrPinch = t.makeHand({ cx: 620, cy: 820, palmUp: false, open: false, pinching: true, tipTarget });
-    t.sendHands([leftHand, ptrHover], 3600);
-    t.sendHands([leftHand, ptrPinch], 3650);
+    t.sendHands([leftHand, ptrHover], 5050, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrPinch], 5100, ['Left', 'Right']);
     const dock = document.querySelector('.action-buttons');
     return {
       dockVisibleClass: document.body.classList.contains('palm-dock-visible'),
@@ -375,9 +443,9 @@ export async function testPalmMenu(page) {
   const closeRes = await page.evaluate(() => {
     const t = window.__palmTest;
     const palmDown = t.makeHand({ cx: 400, cy: 700, palmUp: false, open: true });
-    t.sendHands([palmDown], 4200);
-    t.sendHands([palmDown], 4500);
-    t.sendHands([palmDown], 4800);
+    t.sendHands([palmDown], 5500, ['Left']);
+    t.sendHands([palmDown], 5800, ['Left']);
+    t.sendHands([palmDown], 6100, ['Left']);
     return {
       isOpen: window.app.palmMenu.isOpen(),
       layerHidden: document.getElementById('palm-radial-layer')?.hidden,
@@ -386,7 +454,67 @@ export async function testPalmMenu(page) {
   assert.equal(closeRes.isOpen, false, 'Turning palm down > 450ms must close palmMenu');
   assert.equal(closeRes.layerHidden, true, '#palm-radial-layer must be hidden after close');
 
-  console.log('PASS Browser E2E: stereo concentric 2-ring palm launcher opens, aims Ring 1 & Ring 2, toggles dock, and closes cleanly.');
+  // 7. Pin & Drag Menu Hub + Visual Haptics + Left Fist-to-Close while pinned.
+  const tritonUxRes = await page.evaluate(() => {
+    const t = window.__palmTest;
+    const anchor = { cx: 400, cy: 700 };
+    const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
+    const rightIdle = t.makeHand({ cx: 650, cy: 760, palmUp: false, open: false, tipTarget: { x: 640, y: 740 } });
+
+    t.sendHands([], 6200, []);
+    t.sendHands([leftHand, rightIdle], 6300, ['Left', 'Right']);
+    t.sendHands([leftHand, rightIdle], 6470, ['Left', 'Right']);
+    t.sendHands([leftHand, rightIdle], 6640, ['Left', 'Right']);
+    const reopened = window.app.palmMenu.isOpen();
+
+    // Pinch-tap hub to pin menu
+    const hubHover = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: false, tipTarget: { x: anchor.cx, y: anchor.cy } });
+    const hubPinch = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: true, tipTarget: { x: anchor.cx, y: anchor.cy } });
+    t.sendHands([leftHand, hubHover], 7360, ['Left', 'Right']);
+    t.sendHands([leftHand, hubPinch], 7410, ['Left', 'Right']);
+    t.sendHands([leftHand, hubHover], 7500, ['Left', 'Right']);
+    const pinnedOk = window.app.palmMenu.isPinned();
+
+    // Now pinned: aim at layout.centerLeft, pinch-start, drag (+70, -35), release -> stays pinned at shifted position
+    const snapBefore = window.app.palmMenu.getStateSnapshot();
+    const cBefore = snapBefore.layout.centerLeft;
+    const dragHover = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: false, tipTarget: { x: cBefore.x, y: cBefore.y } });
+    const dragStart = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: true, tipTarget: { x: cBefore.x, y: cBefore.y } });
+    const dragMid = t.makeHand({ cx: 650, cy: 690, palmUp: false, open: false, pinching: true, tipTarget: { x: cBefore.x + 70, y: cBefore.y - 35 } });
+    const dragEnd = t.makeHand({ cx: 650, cy: 690, palmUp: false, open: false, pinching: false, tipTarget: { x: cBefore.x + 70, y: cBefore.y - 35 } });
+    t.sendHands([leftHand, dragHover], 8150, ['Left', 'Right']);
+    t.sendHands([leftHand, dragStart], 8200, ['Left', 'Right']);
+    t.sendHands([leftHand, dragMid], 8280, ['Left', 'Right']);
+    t.sendHands([leftHand, dragEnd], 8350, ['Left', 'Right']);
+    const snapAfter = window.app.palmMenu.getStateSnapshot();
+    const pinnedAfterDrag = window.app.palmMenu.isPinned();
+
+    // Left Fist-to-Close while still pinned
+    const leftFist = t.makeHand({ ...anchor, palmUp: true, open: false, pinching: false });
+    t.sendHands([leftFist], 8500, ['Left']);
+    t.sendHands([leftFist], 8720, ['Left']);
+    const openAfterFist = window.app.palmMenu.isOpen();
+
+    return {
+      reopened,
+      pinnedOk,
+      pinnedAfterDrag,
+      dxMoved: snapAfter.leftRect.left - snapBefore.leftRect.left,
+      dyMoved: snapAfter.leftRect.top - snapBefore.leftRect.top,
+      rightBoundLeftEye: snapAfter.leftRect.right,
+      leftBoundRightEye: snapAfter.rightRect.left,
+      openAfterFist,
+    };
+  });
+  assert.equal(tritonUxRes.reopened, true, 'Menu must reopen cleanly for Triton UX test');
+  assert.equal(tritonUxRes.pinnedOk, true, 'Pinch-tapping hub must pin menu');
+  assert.equal(tritonUxRes.pinnedAfterDrag, true, 'Dragging pinned hub must keep menu pinned');
+  assert(tritonUxRes.dxMoved > 20, `Dragged hub must shift right (>20px), got ${tritonUxRes.dxMoved}`);
+  assert(tritonUxRes.dyMoved < -10, `Dragged hub must shift up (<-10px), got ${tritonUxRes.dyMoved}`);
+  assert(tritonUxRes.rightBoundLeftEye < 1707 / 2 && tritonUxRes.leftBoundRightEye > 1707 / 2, 'Dragged menu must stay inside stereo eye bounds');
+  assert.equal(tritonUxRes.openAfterFist, false, 'Holding tight Left fist >= 180ms must close pinned menu');
+
+  console.log('PASS Browser E2E: stereo concentric 2-ring palm launcher opens, aims Ring 1 & Ring 2, drags hub, fist-closes, toggles dock, and closes cleanly.');
 }
 
 async function main() {
@@ -402,6 +530,8 @@ async function main() {
       browser = await chromium.launch({ headless: true });
     }
     const page = await browser.newPage({ viewport: { width: 1707, height: 960 } });
+    await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await page.route('https://fonts.gstatic.com/**', route => route.fulfill({ contentType: 'font/woff2', body: '' }));
     page.on('pageerror', err => pageErrors.push(err.message));
     page.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -411,9 +541,12 @@ async function main() {
       timeout: 30000,
     });
     await testPalmMenu(page);
+    await page.close();
 
     // Desktop non-regression check on / (1440x900)
     const desktopPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await desktopPage.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+    await desktopPage.route('https://fonts.gstatic.com/**', route => route.fulfill({ contentType: 'font/woff2', body: '' }));
     desktopPage.on('pageerror', err => pageErrors.push(`desktop: ${err.message}`));
     desktopPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`desktop: ${msg.text()}`);

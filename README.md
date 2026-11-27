@@ -48,34 +48,88 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    IDLE["Chế độ tự do: Xoay 1-2 tay / Kéo chi tiết 3D"] -->|"Giơ lòng bàn tay trái mở (>220ms, tốc độ < 380 px/s)"| RING1["Mở Tâm Đồng Hồ (📌 GHIM) + Vòng 1 (5 múi chính)"]
-    RING1 -->|"Trỏ tay phải + giữ 450ms hoặc Chụm ngón"| ACT1["EXPLODE / X-RAY / THƯ VIỆN / RESET"]
+    IDLE["Chế độ tự do: Xoay 1-2 tay / Zoom / Chụm xem & gắp chi tiết 3D"] -->|"Giơ LÒNG bàn tay TRÁI mở (>=280ms, tốc độ < 320 px/s)"| RING1["Mở Tâm Đồng Hồ (📌 GHIM) + Vòng 1 (5 múi chính)"]
+    RING1 -->|"Trỏ tay PHẢI + giữ 450ms hoặc Chụm ngón"| ACT1["EXPLODE / X-RAY / THƯ VIỆN / RESET"]
     RING1 -->|"Chọn ⚙ CÔNG CỤ ▸"| RING2["Bung Vòng 2 đồng tâm (6 múi phụ)"]
     RING2 -->|"Chọn 1 trong 6 công cụ"| ACT2["AI SCAN / QUANG HỌC / LƯỚI / GIỌNG NÓI / HƯỚNG DẪN / DOCK CŨ"]
-    RING1 -->|"Chạm tâm đồng hồ"| PIN["Ghim cố định menu (dùng 1 tay hoặc nhiều bước)"]
-    PIN -->|"Úp tay khi bỏ ghim / nhấn ESC"| IDLE
-    RING1 -->|"Úp lòng bàn tay trái (>450ms) khi không ghim"| IDLE
+    RING1 -->|"Chụm hoặc giữ tâm đồng hồ"| PIN["Ghim cố định menu (chụm kéo tâm để dời vị trí 2 mắt)"]
+    PIN -->|"Nắm gọn tay TRÁI (>=180ms) hoặc nhấn ESC"| IDLE
+    RING1 -->|"Nắm tay TRÁI (>=180ms) hoặc úp tay (>450ms)"| IDLE
 ```
 
 ---
 
-## 3. Tính năng chính & Cách điều khiển
+## 3. Tính năng, Cử chỉ & Giao diện Holographic AR (`RIOAR`)
 
-### 3.1. Điều khiển bằng Cử chỉ Bàn tay & Menu Vòng Tay 2 Tầng
-- **Nhận diện 2 bàn tay đồng thời (`numHands: 2`):**
-  - **Tay trái (Mở lòng bàn tay hướng camera ≥ 220ms):** Bung **Menu đồng tâm 2 tầng** chiếu đối xứng hai mắt trái/phải (`leftRect < 853.5px`, `rightRect > 853.5px`, nằm hoàn toàn dưới ngưỡng cắt kính `top=48%`).
-  - **Tay phải (Ngón trỏ):** Điều khiển vòng trỏ sáng chọn múi quạt theo tọa độ cực $(r, \theta)$; **giữ 450ms (Dwell)** hoặc **Chụm ngón cái–trỏ (Pinch)** để kích hoạt.
-  - **1 bàn tay dự phòng:** Khi chỉ có 1 tay trên khung hình, hỗ trợ xoay cổ tay (wrist roll) khi đang mở menu hoặc ghim tâm đồng hồ để tiếp tục chọn.
-- **Cấu trúc các vòng:**
-  - **Tâm (`r=44`):** Hiển thị giờ `HH:MM` + trạng thái (`AR MENU` / `📌 GHIM` / `CHI TIẾT`); chạm để **Ghim / Bỏ ghim**.
-  - **Vòng 1 (`r=52..114`):** `EXPLODE` (hoặc `ASSEMBLE`), `X-RAY`, `THƯ VIỆN`, `RESET`, `⚙ CÔNG CỤ ▸` (khi đang soi 1 chi tiết: `ZOOM +`, `ZOOM −`, `VỪA KHUNG`, `ĐÓNG`, `⚙ CÔNG CỤ ▸`).
-  - **Vòng 2 (`r=122..188`):** `AI SCAN` (shader quét hologram), `QUANG HỌC` (K1, Keystone 45°, IPD, Zoom, Top%), `LƯỚI` (căn kính 2560×1440), `GIỌNG NÓI`, `HƯỚNG DẪN`, `▤ DOCK CŨ` (bật/tắt thanh dock cổ điển).
-- **Phím tắt nhanh:** `M` bật/tắt nhanh bản xem trước Menu Vòng Tay (có ghim), `Escape` đóng menu/modal hoặc đặt lại góc nhìn.
+### 3.1. Holographic AR Hand HUD & Khóa Cố Định 2 Bàn Tay ([`hands.js`](public/hands.js))
+- **Khóa phân vai cố định Tay Trái – Tay Phải (chống mở nhầm khi giơ cả 2 tay):**
+  - **Tay Trái thật (Xanh Cyan):** Tay neo điều khiển menu (`side === 'Left'`, tin cậy `>= 0.55`). Chỉ mở menu khi **ngửa lòng bàn tay hướng camera** (`score >= 0.42`, `openness >= 0.52`, tốc độ `< 320 px/s` giữ `280ms`). Mu bàn tay trái hoặc mu bàn tay phải hoàn toàn không kích hoạt nhầm.
+  - **Tay Phải thật (Vàng Gold + Hồng tâm 3 cung):** Tay thao tác con trỏ chọn mục, bấm nút, xoay và gắp chi tiết 3D; **không bao giờ tự mở menu** kể cả khi ngửa lòng tay hay úp mu tay.
+- **Đồ họa bàn tay AR nhẹ cho Pi 5 (tắt `shadowBlur`, vẽ 2 lớp phát sáng):**
+  - Lưới đa giác lòng bàn tay mờ (`alpha 0.11`) + vòng tâm xoay giữa lòng bàn tay.
+  - Khung cổ tay vát cạnh phong cách kính **Triton** (`Tech Wrist Cuff`).
+  - Đốt ngón thuôn 2 lớp phát sáng + điểm khớp thoi + vòng halo đầu ngón.
+  - **Visual Haptics (Phản hồi thị giác trước khi chạm):** Khi ngón cái và ngón trỏ đưa gần (`ratio < 0.65`), hiện tia năng lượng nối 2 đầu ngón; vòng hồng tâm 3 cung thu hẹp dần (`14.5px → 7.5px`) và chuyển sang **Xanh ngọc (`#5cffc8`)** ngay ngưỡng chụm (`< 0.34`).
 
-### 3.2. Tính năng Digital Twin 3D & AR Stereo
-- **Đa thiết bị CAD (`public/library/`):** Tải sẵn **Cánh tay robot 4 bậc tự do (5 linh kiện)** và **Cánh tay robot cộng đồng (171 linh kiện)**; hỗ trợ nạp thêm qua upload `.zip` (STEP/STL) ngay trong giao diện Thư viện.
-- **Kính AR Dual-Eye (`stereo-warp.js`):** Khử méo thùng kính lúp (barrel distortion `K1`), hiệu chỉnh nghiêng gương kết hợp 45° (`Keystone`), chỉnh IPD hai mắt, cắt vùng hiển thị phía trên (`?top=48`), gương HUD 2 mắt độc lập chống đè lớp ở ranh giới mũi.
-- **Tách khối & X-Ray & AI Scan:** Tách rời đồng tâm mọi linh kiện (`Exploded View`), nhìn xuyên thấu wireframe phát sáng (`X-Ray`), shader quét hologram theo trục đứng (`AI Scan`), và thẻ chẩn đoán rung động/chi tiết từng part.
+### 3.2. Triton 2-Ring Concentric Palm Radial Launcher ([`palm-menu.js`](public/palm-menu.js))
+- **Chiếu song song 2 mắt Stereo:** Tách ranh giới mũi (`leftRect < 853.5px`, `rightRect > 853.5px`), kẹp gọn dưới ngưỡng cắt kính (`top=48%`, `y >= 461px`), tự ẩn thanh dock cũ `.action-buttons` trong chế độ kính AR để tối ưu trường nhìn (FOV).
+- **Thao tác nhanh trên Menu Vòng Tay:**
+  - **Chọn mục:** Dùng ngón trỏ tay phải chỉ vào múi quạt → **Giữ 450ms (Dwell)** hoặc **Chụm ngón cái–trỏ (Pinch)**.
+  - **Ghim & Kéo vị trí Menu (`Pin & Drag Hub`):** Chụm nhẹ tâm đồng hồ để ghim cố định (`📌 GHIM`), sau đó **chụm kéo tâm đồng hồ (`> 12px`)** để di chuyển cả cụm menu hai mắt sang vị trí thoải mái hơn.
+  - **Đóng nhanh (`Fist-to-Close`):** **Nắm gọn tay trái (`>= 180ms`)** để đóng menu ngay lập tức (hoạt động cả khi đang ghim), hoặc úp lòng bàn tay trái (`> 450ms`) khi chưa ghim.
+  - **1 tay dự phòng:** Xoay nghiêng cổ tay (`|roll| > 0.24`) khi chỉ có 1 tay trên khung hình.
+- **Phím tắt nhanh:** `M` bật/tắt nhanh bản xem trước Menu Vòng Tay, `Escape` đóng menu/hộp thoại hoặc khôi phục góc nhìn.
+
+| Vòng Menu | Chế độ mặc định | Chế độ soi chi tiết (`CHI TIẾT`) |
+| :--- | :--- | :--- |
+| **Tâm (`r=44`)** | Đồng hồ `HH:MM` · `AR MENU` / `📌 GHIM` | Đồng hồ `HH:MM` · `CHI TIẾT` / `📌 GHIM` |
+| **Vòng 1 (`r=52..114`)** | `EXPLODE` / `ASSEMBLE` · `X-RAY` · `THƯ VIỆN` · `RESET` · `⚙ CÔNG CỤ ▸` | `ZOOM +` · `ZOOM −` · `VỪA KHUNG` · `ĐÓNG` · `⚙ CÔNG CỤ ▸` |
+| **Vòng 2 (`r=122..188`)** | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `▤ DOCK CŨ` | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `▤ DOCK CŨ` |
+
+### 3.3. Bảng Cử Chỉ Điều Khiển Không Gian 3D
+*(Đã tinh chỉnh bộ đệm thời gian trong [`hand-controls.js`](public/hand-controls.js) và [`air-gestures.js`](public/air-gestures.js) cho tốc độ 4–7 FPS trên Raspberry Pi 5: reset trễ `650ms`, tap `< 750ms`, giữ kéo `>= 700ms`.)*
+
+| Thao tác mong muốn | Cử chỉ thực hiện | Kết quả trên mô hình 3D |
+| :--- | :--- | :--- |
+| **Xoay mô hình 1 tay** | Xòe rộng 1 tay (`openness > 0.72`, úp mu tay) và vẫy ngang/dọc | Xoay mượt toàn bộ cụm máy quanh tâm + thả trôi quán tính |
+| **Phanh dừng quay** | Nắm chặt bàn tay (`openness < 0.13`) | Dừng ngay chuyển động xoay và quán tính |
+| **Phóng to / Thu nhỏ & Nghiêng xoay 2 tay** | Giơ 2 tay mở (úp mu tay, `DUAL`): **tách 2 tay xa nhau** để Zoom In, **khép lại gần** để Zoom Out, rê chung để xoay | Thu phóng camera & xoay góc quan sát liên tục |
+| **Click xem thông số chi tiết 1 chi tiết (`Inspect`)** | Trỏ ngón trỏ vào chi tiết CAD → **Chụm nhanh rồi thả (`< 750ms`)** | Phóng to cô lập chi tiết đó & mở bảng chẩn đoán stereo `#cad-spec-panel` |
+| **Cầm kéo chi tiết ra vị trí khác (`Grab & Move`)** | Trỏ vào 1 linh kiện → **Chụm giữ (`>= 700ms` hoặc kéo `>= 22px`)** rồi rê tay sang chỗ khác | Kéo rời riêng chi tiết đó trong không gian; bấm `RESET` để trả về đúng khớp CAD |
+| **Tách khối / Xuyên thấu / Quét AI** | Chọn `EXPLODE`, `X-RAY`, `AI SCAN` trên Menu Vòng Tay | Bung tách đồng tâm các part, bật khung wireframe xuyên thấu, hoặc chạy shader quét hologram |
+
+### 3.4. Hệ Sinh Thái AR Stereo, Công Cụ & Kết Quả Kiểm Thử Thực Tế Trên Raspberry Pi 5
+- **Đa thiết bị CAD (`public/library/`):** Tải sẵn **Cánh tay robot 4 bậc tự do (5 linh kiện)** và **Cánh tay robot cộng đồng (171 linh kiện)**; hỗ trợ nạp thêm qua upload `.zip` (`STEP`/`STL`) ngay trong **Thư viện thiết bị Stereo (`#device-library`)**.
+- **Hiệu chỉnh quang học kính AR ([`stereo-warp.js`](public/stereo-warp.js)):** Khử méo thùng (`K1`), nghiêng gương 45° (`Keystone`), tâm hai mắt (`IPD`), zoom vùng vẽ, cắt mép trên (`?top=48`), lưới căn kính 2560×1440 (`LƯỚI`) và bảng chỉnh trực tiếp (`QUANG HỌC`).
+- **Tài liệu & Trợ giúp trực quan:** Hộp thoại **Thư viện**, **Hướng dẫn cử chỉ 5 bước (`#guide-modal`)**, bật lại **Dock cổ điển (`▤ DOCK CŨ`)** và điều khiển **Giọng nói (`voice-controls.js`)** đều hiển thị tách hai mắt chuẩn stereo.
+- **Kéo thả & Thu gọn bảng HUD trên cả Desktop PC và Stereo 2 mắt:** Nút `⋮⋮ KÉO` và kéo trực tiếp thanh tiêu đề (`.cad-header`, `.optics-header`, `.telemetry-rail__head`) hoạt động với cả **chuột** lẫn **chụm ngón tay**, tự lưu riêng vị trí Desktop (`dtx-ar-desktop-panel-offsets-v1`) & Stereo (`dtx-ar-stereo-panel-offsets-v1`), và **nhấn đúp `⋮⋮ KÉO`** để trả về vị trí mặc định.
+
+**Kết quả chạy kiểm thử trực tiếp trên Raspberry Pi 5 AR Kiosk (`?cam=1&stereo=1&glasses=1&top=48&grid=1`, `1707×960`, OV5647 `640×480`, `171` linh kiện):**
+
+| Hạng mục kiểm thử thực tế trên Pi 5 | Kết quả | Thông số đo trực tiếp |
+| :--- | :---: | :--- |
+| Khóa cứng Tay Trái / Tay Phải (`app.js?v=25`, `style.css?v=27`) | ✅ Đạt | Giơ 2 tay úp mu / tay phải đơn: `isOpen = false`; chỉ lòng tay trái mở menu |
+| Holographic Hand HUD + Visual Haptics + Vòng 1 | ✅ Đạt | `ring1_and_haptics: true`, mắt trái `< 853.5px`, mắt phải `> 853.5px`, `top >= 461px` |
+| Ghim & Kéo di chuyển Menu Vòng Tay (`Pin & Drag`) | ✅ Đạt | Dịch chuyển cụm menu `+70px` giữ nguyên trạng thái ghim trong giới hạn mắt trái |
+| Bung Vòng 2 + Nắm tay trái đóng nhanh (`Fist-to-Close`) | ✅ Đạt | `submenuOpen = true` → nắm tay trái tự đóng (`isOpen = false`) |
+| Vẫy 1 tay xoay mô hình (`SWIPE`) | ✅ Đạt | Xoay mượt cụm robot (`rotDelta: 3.006 rad` / `2.462 rad`) |
+| 2 tay phóng to / thu nhỏ (`DUAL` Zoom) | ✅ Đạt | Khoảng cách camera: `0.624` → Zoom In `0.300–0.329` → Zoom Out `0.832` |
+| Chụm click chọn chi tiết (`Inspect #cad-spec-panel`) | ✅ Đạt | Chọn chi tiết, mở `#detail-tools` (`top: 560.8..596.4`) tách hẳn trên `.cad-panel` (`196.8 × 257.2 px`, `top: 600.8..858`) trong `SAFE AREA 80%` |
+| Kéo thả bảng `.cad-panel` & `#detail-tools` (Playwright `page.mouse` + Hand Pinch + Reset) | ✅ Đạt | Kéo đồng bộ 2 mắt (`cadMouseDxL/R: -55`, Hand Pinch: `-59`, `#detail-tools`: `-45`), `dblclick` trả về `0px` |
+| Cầm kéo rời 1 chi tiết & Reset (`partGrab`) | ✅ Đạt | Kéo `part-002` dịch chuyển `0.1849`, nhấn Reset trả về lệch `0.0000` |
+| `EXPLODE` + `X-RAY` → `ASSEMBLE` & Lớp bàn tay trên Modal | ✅ Đạt | `handZ: 170` nổi trên `library` (`120`) và `guide` (`150`), `grid`, `dock-toggle`, `optics`, `ai_scan` đạt `100%`, **0 lỗi JS (`errors: []`)** |
+
+### 3.5. Bảng Thống Kê Tiến Trình Hoàn Thành (27–28/11/2026)
+
+| Bước | Hạng mục tiến trình | Nội dung đã hoàn thiện | Tệp chính | Kiểm chứng thực tế | Trạng thái |
+| :---: | :--- | :--- | :--- | :--- | :---: |
+| 1 | Khóa phân vai 2 bàn tay (`Left/Right Lock`) | Khóa cứng Tay Trái (Cyan) làm anchor mở/đóng menu và Tay Phải (Gold) làm con trỏ thao tác, khắc phục lỗi giơ 2 tay úp mu vẫn bật menu | [`palm-menu.js`](public/palm-menu.js), [`hands.js`](public/hands.js) | Unit checks + Playwright E2E + Pi 5 Live (`blockedRightBack: true`) | ✅ Hoàn tất |
+| 2 | Giao diện tay Holographic AR & Triton UX | Bỏ `shadowBlur`, thêm lưới lòng bàn tay, Tech Wrist Cuff, Visual Haptics hồng tâm 3 cung thu hẹp, Pin & Drag Menu Hub, Left Fist-to-Close (`>= 180ms`) | [`hands.js`](public/hands.js), [`palm-menu.js`](public/palm-menu.js), [`style.css`](public/style.css) | `tests/palm-menu.mjs` + Playwright `connectOverCDP` trên Pi 5 (`hubDx: 70`) | ✅ Hoàn tất |
+| 3 | Tối ưu nhịp cử chỉ cho Pi 5 (`4–7 FPS`) | Nâng timeout mất khung hình lên `650ms`, tap `< 750ms`, giữ kéo `>= 700ms`, air-gesture stall `0.55s`, thêm `setPaused()`/`setHandTrackingPaused()` | [`hand-controls.js`](public/hand-controls.js), [`air-gestures.js`](public/air-gestures.js), [`app.js`](public/app.js) | Chạy mượt 171 chi tiết kèm camera CSI `640×480` trên Pi 5 | ✅ Hoàn tất |
+| 4 | Sửa thứ tự lớp bàn tay trên Modal | Nâng `z-index` của `#hand-skeleton-canvas` (`170`), `.palm-radial-layer` (`180`), `.spatial-cursor` (`190`) lên trên `.device-library` (`120`) và `.guide-modal` (`150`) | [`style.css`](public/style.css), [`index.html`](public/index.html) | Kiểm chứng trên Pi 5 (`handZ: 170 > libZ: 120, guideZ: 150`) | ✅ Hoàn tất |
+| 5 | Thu gọn & tách lớp bảng `.cad-panel` Stereo | Thu nhỏ `.cad-panel` (`min(19vw, 240px)`, `scale(.82)` → `196.8 × 257.2 px`), tách `#detail-tools` lên `10vh + 4px`, đẩy `.cad-panel` xuống `10vh + 44px`, thanh cuộn cyan mảnh | [`style.css`](public/style.css), [`index.html`](public/index.html) | Playwright `1707×960` + Pi 5 CDP (không đè, lọt gọn Safe Area `80%`) | ✅ Hoàn tất |
+| 6 | Kéo thả bảng thông tin cho cả PC Desktop & Stereo | Hiển thị nút `⋮⋮ KÉO`, kéo bằng thanh tiêu đề/nút bằng cả chuột & chụm tay trên Desktop + Stereo, nhấn đúp reset, lưu riêng `localStorage` cho 2 chế độ | [`app.js`](public/app.js), [`style.css`](public/style.css), [`index.html`](public/index.html) | Playwright PC (`+80/-140/reset:0/-90/hand:-78`) + Stereo (`-55`) + Pi 5 (`-59`) | ✅ Hoàn tất |
+| 7 | Kiểm thử Playwright trực tiếp trên Pi 5 & Đồng bộ GitHub | Chạy Playwright (`connectOverCDP`) điều khiển trực tiếp Chromium kiosk trên màn hình Pi 5 (`171` linh kiện) và đẩy mã nguồn + báo cáo lên `origin/main` | [`tests/palm-menu.mjs`](tests/palm-menu.mjs), [`README.md`](README.md) | `tests/palm-menu.mjs` + Playwright Live on Pi 5 (`errors: []`) | ✅ Hoàn tất |
 
 ---
 

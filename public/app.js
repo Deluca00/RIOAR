@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
-import { createHandControls } from './hand-controls.js?v=3';
+import { createHandControls } from './hand-controls.js?v=4';
 import { createViewControls } from './view-controls.js';
 import { createPartGrab } from './part-grab.js';
 import { createObjectRotation } from './object-rotation.js';
@@ -18,7 +18,7 @@ import { createXRayEffect } from './xray-effect.js';
 import { createPartPicker, createExplodedView } from './interactions.js';
 import { createSpawnScan } from './scan-effect.js';
 import { createStereoWarp } from './stereo-warp.js';
-import { createPalmRadialMenu } from './palm-menu.js?v=1';
+import { createPalmRadialMenu } from './palm-menu.js?v=3';
 
 // ========================================================
 // 1. THREE.JS SCENE, LIGHTS & RENDERER (DIRECT RENDERING)
@@ -1191,7 +1191,7 @@ btnToggleCam.addEventListener('click', async () => {
       // Initialize HandTracker (offline local WASM + CPU fallback for Raspberry Pi)
       if (!handTracker) {
         labelCamera.innerText = 'CAMERA: NẠP AI BÀN TAY...';
-        const { ARHandTracker } = await import('./hands.js?v=2');
+        const { ARHandTracker } = await import('./hands.js?v=6');
         handTracker = new ARHandTracker(videoElement, handCanvas, { embeddedGpu: isEmbeddedGpu });
         await withTimeout(handTracker.initialize(), 20000, 'Hết thời gian nạp mô hình nhận diện tay.');
       }
@@ -1253,25 +1253,56 @@ const spatialCursor = document.getElementById('spatial-cursor');
 const cursorLabel = document.getElementById('cursor-label');
 const audioFeedback = createAudioFeedback();
 let handDockDragOffset = null;
+let handPanelDrag = null;
 const handUI = createHandUI(renderer.domElement, {
   snapMargin: 16,
   dwellMs: 750,
   onHoverChange: () => audioFeedback.hover(),
   onPress: () => audioFeedback.click(),
   onDragStart: (element, point) => {
-    if (element !== dockDragHandle) return false;
-    const rect = actionDock.getBoundingClientRect();
-    placeDock(rect.left, rect.top);
-    handDockDragOffset = { x: point.x - rect.left, y: point.y - rect.top };
-    actionDock.classList.add('is-dragging');
-    audioFeedback.click();
-    return true;
+    if (element === dockDragHandle && !isStereoMode()) {
+      const rect = actionDock.getBoundingClientRect();
+      placeDock(rect.left, rect.top);
+      handDockDragOffset = { x: point.x - rect.left, y: point.y - rect.top };
+      actionDock.classList.add('is-dragging');
+      audioFeedback.click();
+      return true;
+    }
+    const name = element.dataset.stereoPanel;
+    if (name && (isStereoMode() || (name !== 'top-bar' && name !== 'bottom-bar' && element !== dockDragHandle))) {
+      const sourceEl = panelSources.get(name);
+      if (!sourceEl) return false;
+      const map = getPanelOffsetMap();
+      handPanelDrag = {
+        name,
+        sourceEl,
+        startX: point.x,
+        startY: point.y,
+        offset: { ...(map[name] || { x: 0, y: 0 }) },
+      };
+      document.body.classList.add('is-dragging-stereo-panel');
+      audioFeedback.click();
+      return true;
+    }
+    return false;
   },
   onDragMove: (_element, point) => {
+    if (handPanelDrag) {
+      movePanelDrag(handPanelDrag, point.x, point.y);
+      return;
+    }
     if (!handDockDragOffset) return;
     placeDock(point.x - handDockDragOffset.x, point.y - handDockDragOffset.y);
   },
   onDragEnd: () => {
+    if (handPanelDrag) {
+      const { name } = handPanelDrag;
+      const cur = getPanelOffsetMap()[name] || { x: 0, y: 0 };
+      setPanelOffset(name, cur.x, cur.y, true);
+      document.body.classList.remove('is-dragging-stereo-panel');
+      handPanelDrag = null;
+      return;
+    }
     if (!handDockDragOffset) return;
     const rect = actionDock.getBoundingClientRect();
     placeDock(rect.left, rect.top, true);
@@ -1395,39 +1426,61 @@ let stereoReadoutsVisible = false;
 // seam and each eye receives a different half of it, which looks like layers
 // are colliding in the combiner. Keep the live surface in the left eye and
 // provide an event-forwarding visual twin in the right eye.
-const stereoPanelSources = new Map();
+const panelSources = new Map();
 const STEREO_PANEL_POSITION_KEY = 'dtx-ar-stereo-panel-offsets-v1';
-let stereoPanelDrag = null;
+const DESKTOP_PANEL_POSITION_KEY = 'dtx-ar-desktop-panel-offsets-v1';
+let activePanelDrag = null;
 let stereoPanelOffsets = {};
+let desktopPanelOffsets = {};
 try {
   stereoPanelOffsets = JSON.parse(localStorage.getItem(STEREO_PANEL_POSITION_KEY) || '{}') || {};
 } catch {
   stereoPanelOffsets = {};
 }
+try {
+  desktopPanelOffsets = JSON.parse(localStorage.getItem(DESKTOP_PANEL_POSITION_KEY) || '{}') || {};
+} catch {
+  desktopPanelOffsets = {};
+}
 
-function setStereoPanelOffset(name, x = 0, y = 0, persist = false) {
+const isStereoMode = () => document.body.classList.contains('ar-stereo-mode');
+const getPanelOffsetMap = (stereo = isStereoMode()) => (stereo ? stereoPanelOffsets : desktopPanelOffsets);
+
+function applyPanelCssOffset(name, next, stereo) {
+  const prefix = stereo ? '--stereo' : '--panel';
+  document.documentElement.style.setProperty(`${prefix}-${name}-x`, `${next.x}px`);
+  document.documentElement.style.setProperty(`${prefix}-${name}-y`, `${next.y}px`);
+}
+
+function setPanelOffset(name, x = 0, y = 0, persist = false, stereo = isStereoMode()) {
   const next = { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) };
-  stereoPanelOffsets[name] = next;
-  document.documentElement.style.setProperty(`--stereo-${name}-x`, `${next.x}px`);
-  document.documentElement.style.setProperty(`--stereo-${name}-y`, `${next.y}px`);
-  if (persist) localStorage.setItem(STEREO_PANEL_POSITION_KEY, JSON.stringify(stereoPanelOffsets));
+  const map = getPanelOffsetMap(stereo);
+  map[name] = next;
+  applyPanelCssOffset(name, next, stereo);
+  if (persist) {
+    const key = stereo ? STEREO_PANEL_POSITION_KEY : DESKTOP_PANEL_POSITION_KEY;
+    try { localStorage.setItem(key, JSON.stringify(map)); } catch {}
+  }
 }
 
 function addStereoPanelDragHandle(selector, name) {
   const sourceEl = document.querySelector(selector);
   if (!sourceEl) return;
   sourceEl.dataset.stereoPanel = name;
-  stereoPanelSources.set(name, sourceEl);
+  panelSources.set(name, sourceEl);
   const handle = document.createElement('button');
   handle.type = 'button';
   handle.className = 'stereo-panel-drag-handle';
   handle.dataset.stereoPanel = name;
-  handle.setAttribute('aria-label', 'Kéo cặp bảng thông tin của hai mắt');
-  handle.title = 'Kéo để dời cặp bảng thông tin';
+  handle.dataset.handDrag = name;
+  handle.setAttribute('aria-label', 'Kéo để di chuyển bảng thông tin');
+  handle.title = 'Kéo để di chuyển · nhấn đúp để trả về mặc định';
   handle.textContent = '⋮⋮ KÉO';
   sourceEl.appendChild(handle);
-  const saved = stereoPanelOffsets[name] || { x: 0, y: 0 };
-  setStereoPanelOffset(name, saved.x, saved.y);
+  setPanelOffset(name, stereoPanelOffsets[name]?.x || 0, stereoPanelOffsets[name]?.y || 0, false, true);
+  if (name !== 'top-bar' && name !== 'bottom-bar') {
+    setPanelOffset(name, desktopPanelOffsets[name]?.x || 0, desktopPanelOffsets[name]?.y || 0, false, false);
+  }
 }
 
 addStereoPanelDragHandle('.ar-top-bar', 'top-bar');
@@ -1438,48 +1491,67 @@ addStereoPanelDragHandle('#cad-spec-panel', 'inspection');
 addStereoPanelDragHandle('#ar-optics-panel', 'optics');
 if (dockDragHandle) {
   dockDragHandle.dataset.stereoPanel = 'dock';
-  stereoPanelSources.set('dock', actionDock);
-  const saved = stereoPanelOffsets.dock || { x: 0, y: 0 };
-  setStereoPanelOffset('dock', saved.x, saved.y);
+  panelSources.set('dock', actionDock);
+  setPanelOffset('dock', stereoPanelOffsets.dock?.x || 0, stereoPanelOffsets.dock?.y || 0, false, true);
+}
+
+function movePanelDrag(drag, clientX, clientY) {
+  const { name, sourceEl, startX, startY, offset } = drag;
+  const stereo = isStereoMode();
+  const cur = getPanelOffsetMap(stereo)[name] || { x: 0, y: 0 };
+  const active = getDockBounds();
+  const rect = sourceEl.getBoundingClientRect();
+  const maxRight = stereo ? active.left + active.width / 2 : active.right;
+  const minX = cur.x + active.left + 8 - rect.left;
+  const maxX = cur.x + maxRight - 8 - rect.right;
+  const minY = cur.y + active.top + 8 - rect.top;
+  const maxY = cur.y + active.bottom - 8 - rect.bottom;
+  const x = Math.min(Math.max(offset.x + clientX - startX, minX), maxX);
+  const y = Math.min(Math.max(offset.y + clientY - startY, minY), maxY);
+  setPanelOffset(name, x, y, false, stereo);
 }
 
 document.addEventListener('pointerdown', event => {
-  if (!document.body.classList.contains('ar-stereo-mode')) return;
+  if (event.button !== 0 && event.pointerType === 'mouse') return;
   const handle = event.target.closest('.stereo-panel-drag-handle, .dock-drag-handle');
-  const name = handle?.dataset.stereoPanel;
-  const sourceEl = name && stereoPanelSources.get(name);
-  if (!handle || !sourceEl) return;
+  const headerDrag = !handle && !event.target.closest('button, input, a, summary')
+    ? event.target.closest('.cad-header, .optics-header, .telemetry-rail__head')?.closest('[data-stereo-panel]')
+    : null;
+  const dragTrigger = handle || headerDrag;
+  const name = dragTrigger?.dataset.stereoPanel;
+  if (!dragTrigger || !name) return;
+  if (!isStereoMode() && (dragTrigger === dockDragHandle || name === 'top-bar' || name === 'bottom-bar')) return;
+  const sourceEl = panelSources.get(name);
+  if (!sourceEl) return;
   event.preventDefault();
   event.stopPropagation();
-  const offset = stereoPanelOffsets[name] || { x: 0, y: 0 };
-  stereoPanelDrag = { pointerId: event.pointerId, name, sourceEl, startX: event.clientX, startY: event.clientY, offset };
-  handle.setPointerCapture?.(event.pointerId);
+  const offset = { ...(getPanelOffsetMap()[name] || { x: 0, y: 0 }) };
+  activePanelDrag = { pointerId: event.pointerId, name, sourceEl, startX: event.clientX, startY: event.clientY, offset };
+  dragTrigger.setPointerCapture?.(event.pointerId);
   document.body.classList.add('is-dragging-stereo-panel');
 }, true);
 document.addEventListener('pointermove', event => {
-  if (!stereoPanelDrag || event.pointerId !== stereoPanelDrag.pointerId) return;
-  const { name, sourceEl, startX, startY, offset } = stereoPanelDrag;
-  const active = getDockBounds();
-  const rect = sourceEl.getBoundingClientRect();
-  const halfRight = active.left + active.width / 2;
-  const minX = offset.x + active.left + 8 - rect.left;
-  const maxX = offset.x + halfRight - 8 - rect.right;
-  const minY = offset.y + active.top + 8 - rect.top;
-  const maxY = offset.y + active.bottom - 8 - rect.bottom;
-  const x = Math.min(Math.max(offset.x + event.clientX - startX, minX), maxX);
-  const y = Math.min(Math.max(offset.y + event.clientY - startY, minY), maxY);
-  setStereoPanelOffset(name, x, y);
+  if (!activePanelDrag || event.pointerId !== activePanelDrag.pointerId) return;
+  movePanelDrag(activePanelDrag, event.clientX, event.clientY);
 });
-const endStereoPanelDrag = event => {
-  if (!stereoPanelDrag || event.pointerId !== stereoPanelDrag.pointerId) return;
-  const { name } = stereoPanelDrag;
-  const offset = stereoPanelOffsets[name] || { x: 0, y: 0 };
-  setStereoPanelOffset(name, offset.x, offset.y, true);
-  stereoPanelDrag = null;
+const endPanelDrag = event => {
+  if (!activePanelDrag || event.pointerId !== activePanelDrag.pointerId) return;
+  const { name } = activePanelDrag;
+  const stereo = isStereoMode();
+  const offset = getPanelOffsetMap(stereo)[name] || { x: 0, y: 0 };
+  setPanelOffset(name, offset.x, offset.y, true, stereo);
+  activePanelDrag = null;
   document.body.classList.remove('is-dragging-stereo-panel');
 };
-document.addEventListener('pointerup', endStereoPanelDrag, true);
-document.addEventListener('pointercancel', endStereoPanelDrag, true);
+document.addEventListener('pointerup', endPanelDrag, true);
+document.addEventListener('pointercancel', endPanelDrag, true);
+document.addEventListener('dblclick', event => {
+  const handle = event.target.closest('.stereo-panel-drag-handle');
+  const name = handle?.dataset.stereoPanel;
+  if (!name || name === 'dock') return;
+  if (!isStereoMode() && (name === 'top-bar' || name === 'bottom-bar')) return;
+  setPanelOffset(name, 0, 0, true, isStereoMode());
+});
 
 function attachStereoHudMirror(selector, name) {
   const sourceEl = document.querySelector(selector);
@@ -2255,4 +2327,8 @@ loadLibrary().catch(error => {
 });
 animate();
 
-export { robotMeshes as modelParts, camera, renderer, controls, robotGroup, picker, explodedView, toggleExplodedView, scan, view, handControls, onHandTrackingResults, selectedPartMesh, partGrab, objectRotation, xrayEffect, loadDevice, libraryDevices, activeDevice, palmMenu };
+function setHandTrackingPaused(paused) {
+  handTracker?.setPaused?.(paused);
+}
+
+export { robotMeshes as modelParts, camera, renderer, controls, robotGroup, picker, explodedView, toggleExplodedView, scan, view, handControls, onHandTrackingResults, selectedPartMesh, partGrab, objectRotation, xrayEffect, loadDevice, libraryDevices, activeDevice, palmMenu, setHandTrackingPaused };

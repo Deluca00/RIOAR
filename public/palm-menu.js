@@ -1,8 +1,11 @@
 import {
   WRIST,
+  THUMB_TIP,
   INDEX_MCP,
   INDEX_TIP,
   PINKY_MCP,
+  dist2D,
+  handScale,
   getOpenness,
   isPinching,
   getHandOrientation,
@@ -47,11 +50,26 @@ const RING2_SPAN = [-84, 84];
 const RING2_GAP = 2.0;
 
 const HUB_RADIUS = 44;
-const OPEN_HOLD_MS = 220;
+const OPEN_HOLD_MS = 280;
 const CLOSE_GRACE_MS = 450;
 const DWELL_MS = 450;
 const CLICK_COOLDOWN_MS = 650;
-const MAX_PALM_OPEN_SPEED = 380;
+const MAX_PALM_OPEN_SPEED = 320;
+const MIN_HANDEDNESS_SCORE = 0.55;
+const FIST_CLOSE_MS = 180;
+const FIST_MAX_OPENNESS = 0.26;
+const HUB_DRAG_THRESHOLD = 12;
+
+/**
+ * Resolves physical hand side ('Left' | 'Right' | null) from MediaPipe handedness.
+ * MediaPipe assumes selfie-mirrored frames: POV glasses frames match categoryName
+ * directly, whereas unmirrored desktop selfie webcams swap Left <-> Right.
+ */
+export function resolvePhysicalSide(rawCategory, isGlassesPov = true) {
+  if (rawCategory !== 'Left' && rawCategory !== 'Right') return null;
+  if (isGlassesPov) return rawCategory;
+  return rawCategory === 'Left' ? 'Right' : 'Left';
+}
 
 function projectMeanPalm(lm, project) {
   const ids = [0, 5, 9, 13, 17];
@@ -94,20 +112,34 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
   }
   const isOpen = Boolean(options.isOpen);
   const pinned = Boolean(options.pinned);
-  const minScore = isOpen ? (options.closeScore ?? 0.15) : (options.openScore ?? 0.35);
-  const minOpenness = isOpen ? 0.38 : 0.48;
+  const minScore = isOpen ? (options.closeScore ?? 0.20) : (options.openScore ?? 0.42);
+  const minOpenness = isOpen ? 0.40 : 0.52;
+  const isGlassesPov = options.isGlassesPov ??
+    (typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode')));
+  const handednessList = Array.isArray(options.handedness) ? options.handedness : null;
 
-  const evaluated = hands.map((lm, index) => ({
-    index,
-    lm,
-    openness: getOpenness(lm),
-    pinching: isPinching(lm),
-    score: getLeftPalmFacingScore(lm, project),
-    palmPt: projectMeanPalm(lm, project),
-  }));
+  const evaluated = hands.map((lm, index) => {
+    const rawHand = handednessList?.[index]?.[0] ?? null;
+    const side = resolvePhysicalSide(rawHand?.categoryName, isGlassesPov);
+    const sideScore = typeof rawHand?.score === 'number' ? rawHand.score : 1;
+    return {
+      index,
+      lm,
+      side,
+      sideScore,
+      openness: getOpenness(lm),
+      pinching: isPinching(lm),
+      score: getLeftPalmFacingScore(lm, project),
+      palmPt: projectMeanPalm(lm, project),
+    };
+  });
 
+  // Strict Left-hand lock: when handedness is reported, only a confident Left hand may anchor the menu.
   let anchor = null;
   for (const item of evaluated) {
+    if (item.side !== null && (item.side !== 'Left' || item.sideScore < MIN_HANDEDNESS_SCORE)) {
+      continue;
+    }
     if (item.score < minScore || item.openness < minOpenness || item.pinching) continue;
     if (!anchor || item.score > anchor.score + 0.04 ||
         (Math.abs(item.score - anchor.score) <= 0.04 && item.palmPt.x < anchor.palmPt.x)) {
@@ -117,7 +149,8 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
 
   let pointer = null;
   if (anchor && evaluated.length >= 2) {
-    const other = evaluated.find(item => item.index !== anchor.index);
+    const other = evaluated.find(item => item.index !== anchor.index && item.side === 'Right')
+      || evaluated.find(item => item.index !== anchor.index);
     if (other) {
       pointer = {
         ...other,
@@ -125,10 +158,10 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
       };
     }
   } else if (!anchor && pinned && evaluated.length >= 1) {
-    const first = evaluated[0];
+    const preferred = evaluated.find(item => item.side === 'Right') || evaluated[0];
     pointer = {
-      ...first,
-      tip: project(first.lm[INDEX_TIP]),
+      ...preferred,
+      tip: project(preferred.lm[INDEX_TIP]),
     };
   }
 
@@ -236,6 +269,9 @@ export function createPalmRadialMenu({
   let prevPointerPinch = false;
   let smoothedAnchor = null;
   let pointerRel = null;
+  let pointerPinchRatio = 1;
+  let fistSince = 0;
+  let hubPinchStart = null;
   let lastRing1Key = '';
 
   function createEyeRenderer(side) {
@@ -471,9 +507,11 @@ export function createPalmRadialMenu({
       }
 
       if (pointerRel) {
+        const proximity = clamp((pointerPinchRatio - 0.34) / 0.51, 0, 1);
         eye.pointerRing.style.display = 'block';
         eye.pointerRing.setAttribute('cx', pointerRel.x.toFixed(1));
         eye.pointerRing.setAttribute('cy', pointerRel.y.toFixed(1));
+        eye.pointerRing.setAttribute('r', (8.5 + proximity * 6.5).toFixed(1));
         eye.pointerRing.classList.toggle('is-pinching', prevPointerPinch);
       } else {
         eye.pointerRing.style.display = 'none';
@@ -485,8 +523,11 @@ export function createPalmRadialMenu({
     const state = getState?.() || {};
     if (id === 'hub-pin') {
       pinned = !pinned;
+      dwellTargetId = null;
+      dwellStart = 0;
+      dwellProgress = 0;
       onClickAudio?.();
-      onStatus?.(pinned ? 'MENU VÒNG TAY ĐÃ GHIM · CHẠM NÚT ĐỂ CHỌN' : 'ĐÃ BỎ GHIM · ÚP TAY ĐỂ ẨN MENU');
+      onStatus?.(pinned ? 'MENU VÒNG TAY ĐÃ GHIM · CHẠM ĐỂ BỎ GHIM HOẶC KÉO ĐỂ DI CHUYỂN' : 'ĐÃ BỎ GHIM · ÚP TAY ĐỂ ẨN MENU');
       renderVisuals();
       return true;
     }
@@ -542,6 +583,9 @@ export function createPalmRadialMenu({
   function openMenu(palmPt, now) {
     open = true;
     lostAt = 0;
+    fistSince = 0;
+    hubPinchStart = null;
+    pointerPinchRatio = 1;
     smoothedAnchor = palmPt ? { ...palmPt } : null;
     dwellTargetId = null;
     hoveredId = null;
@@ -560,19 +604,28 @@ export function createPalmRadialMenu({
     dwellProgress = 0;
     openCandidateSince = 0;
     lostAt = 0;
+    fistSince = 0;
+    hubPinchStart = null;
+    pointerPinchRatio = 1;
     prevAnchorPalm = null;
     prevPointerPinch = false;
     pointerRel = null;
     layer.hidden = true;
   }
 
-  function updateHands(hands, _results, now = performance.now(), dt = 1 / 30) {
+  function updateHands(hands, results, now = performance.now(), dt = 1 / 30) {
     if (!enabled) {
       if (open) close();
       return false;
     }
 
-    const { anchor, pointer } = selectPalmAnchorAndPointer(hands, project, { isOpen: open, pinned });
+    const isGlassesPov = typeof document !== 'undefined' && document.body.classList.contains('ar-glasses-mode');
+    const { anchor, pointer } = selectPalmAnchorAndPointer(hands, project, {
+      isOpen: open,
+      pinned,
+      handedness: results?.handedness,
+      isGlassesPov,
+    });
     const safeDt = Math.max(0.008, Math.min(dt || 1 / 30, 0.15));
 
     if (!open) {
@@ -597,7 +650,26 @@ export function createPalmRadialMenu({
       return false;
     }
 
-    // Menu is currently open
+    // Menu is currently open: Left Fist-to-Close works whether pinned or unpinned
+    const fistCandidate = hands.find((lm, idx) => {
+      const rawCat = results?.handedness?.[idx]?.[0]?.categoryName;
+      const side = resolvePhysicalSide(rawCat, isGlassesPov);
+      if (side !== null && side !== 'Left') return false;
+      if (side === null && hands.length >= 2) return false;
+      return getOpenness(lm) <= FIST_MAX_OPENNESS;
+    });
+    if (fistCandidate) {
+      if (!fistSince) fistSince = now;
+      if (now - fistSince >= FIST_CLOSE_MS) {
+        onClickAudio?.();
+        onStatus?.('ĐÃ NẮM TAY ĐÓNG MENU VÒNG TAY');
+        close();
+        return true;
+      }
+    } else {
+      fistSince = 0;
+    }
+
     if (!anchor && !pinned) {
       if (!lostAt) lostAt = now;
       if (now - lostAt >= CLOSE_GRACE_MS) {
@@ -639,6 +711,7 @@ export function createPalmRadialMenu({
       const rawRelY = (pointer.tip.y - origin.y) / lastLayout.scale;
       pointerRel = { x: rawRelX, y: rawRelY };
       pointerPinching = pointer.pinching;
+      pointerPinchRatio = dist2D(pointer.lm[THUMB_TIP], pointer.lm[INDEX_TIP]) / handScale(pointer.lm);
       nextHover = hitTestPolar(rawRelX, rawRelY, state);
     } else if (anchor) {
       // 1-hand wrist-roll fallback when only the anchor hand is detected
@@ -651,23 +724,76 @@ export function createPalmRadialMenu({
         if (candidate && !isActionDisabled(candidate.id, state)) nextHover = candidate.id;
       }
       pointerPinching = isPinching(anchor.lm);
+      pointerPinchRatio = dist2D(anchor.lm[THUMB_TIP], anchor.lm[INDEX_TIP]) / handScale(anchor.lm);
     } else {
       pointerRel = null;
+      pointerPinchRatio = 1;
+    }
+
+    const pinchJustPressed = pointerPinching && !prevPointerPinch;
+    prevPointerPinch = pointerPinching;
+    const cooledDown = now - lastClickAt >= CLICK_COOLDOWN_MS;
+
+    // Pinned Hub Pinch & Drag
+    if (pinned && hubPinchStart) {
+      if (pointerPinching && pointer) {
+        const dx = pointer.tip.x - hubPinchStart.tip.x;
+        const dy = pointer.tip.y - hubPinchStart.tip.y;
+        if (!hubPinchStart.dragged && Math.hypot(dx, dy) > HUB_DRAG_THRESHOLD) {
+          hubPinchStart.dragged = true;
+        }
+        if (hubPinchStart.dragged) {
+          smoothedAnchor = {
+            x: hubPinchStart.baseAnchor.x + (hubPinchStart.stereo ? dx / 0.45 : dx),
+            y: hubPinchStart.baseAnchor.y + dy,
+          };
+          lastLayout = computeLayout(smoothedAnchor);
+          setHover('hub-pin', now);
+          dwellProgress = 0;
+          onStatus?.('ĐANG KÉO VỊ TRÍ MENU · THẢ NGÓN ĐỂ CỐ ĐỊNH');
+          renderVisuals();
+          return true;
+        }
+        dwellProgress = 0;
+        renderVisuals();
+        return true;
+      } else {
+        const wasDragged = hubPinchStart.dragged;
+        hubPinchStart = null;
+        lastClickAt = now;
+        dwellProgress = 0;
+        if (wasDragged) {
+          onClickAudio?.();
+          onStatus?.('ĐÃ CỐ ĐỊNH VỊ TRÍ MENU MỚI');
+          renderVisuals();
+          return true;
+        }
+        triggerAction('hub-pin');
+        return open;
+      }
     }
 
     setHover(nextHover, now);
 
-    const pinchJustPressed = pointerPinching && !prevPointerPinch;
-    prevPointerPinch = pointerPinching;
-
-    const cooledDown = now - lastClickAt >= CLICK_COOLDOWN_MS;
     if (nextHover && cooledDown) {
       if (pinchJustPressed) {
+        if (nextHover === 'hub-pin' && pinned && pointer) {
+          hubPinchStart = {
+            tip: { ...pointer.tip },
+            baseAnchor: smoothedAnchor ? { ...smoothedAnchor } : { ...lastLayout.centerLeft },
+            stereo: lastLayout.stereo,
+            at: now,
+            dragged: false,
+          };
+          dwellProgress = 0;
+          renderVisuals();
+          return true;
+        }
         lastClickAt = now;
         dwellProgress = 0;
         dwellStart = now;
         triggerAction(nextHover);
-      } else if (dwellTargetId === nextHover && dwellStart > 0) {
+      } else if (dwellTargetId === nextHover && dwellStart > 0 && !(nextHover === 'hub-pin' && pinned)) {
         dwellProgress = clamp((now - dwellStart) / DWELL_MS, 0, 1);
         if (dwellProgress >= 1) {
           lastClickAt = now;

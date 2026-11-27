@@ -1,0 +1,5326 @@
+{
+  "schema_version": 1,
+  "id": "community-robot-arm",
+  "name": "CÁNH TAY ROBOT CỘNG ĐỒNG",
+  "name_vi": "Cánh tay robot cộng đồng",
+  "category": "Robot in 3D",
+  "description": "Assembly STEP đã nhập tự động, gồm 171 linh kiện.",
+  "thumbnail": "Robotic Arm Rendering.png",
+  "units": "millimetres",
+  "display": {
+    "rotation_degrees": [-90, 0, 0]
+  },
+  "source": {
+    "format": "STEP",
+    "location": "Robot Arm - Community Version CAD (3D Printed Robotic Arm)/Complete Robotic Arm Assembly (with Dual Manipulator+140mm Shank).STEP"
+  },
+  "tags": [
+    "STEP",
+    "CAD",
+    "nhập tự động"
+  ],
+  "parts": [
+    {
+      "part_name": "part-001",
+      "stl_file": "parts/part-001.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 001",
+      "joint_code": "PART-01",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-002",
+      "stl_file": "parts/part-002.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 002",
+      "joint_code": "PART-02",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-003",
+      "stl_file": "parts/part-003.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 003",
+      "joint_code": "PART-03",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-004",
+      "stl_file": "parts/part-004.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 004",
+      "joint_code": "PART-04",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-005",
+      "stl_file": "parts/part-005.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 005",
+      "joint_code": "PART-05",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-006",
+      "stl_file": "parts/part-006.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 006",
+      "joint_code": "PART-06",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-007",
+      "stl_file": "parts/part-007.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 007",
+      "joint_code": "PART-07",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-008",
+      "stl_file": "parts/part-008.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 008",
+      "joint_code": "PART-08",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-009",
+      "stl_file": "parts/part-009.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 009",
+      "joint_code": "PART-09",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-010",
+      "stl_file": "parts/part-010.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 010",
+      "joint_code": "PART-10",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-011",
+      "stl_file": "parts/part-011.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 011",
+      "joint_code": "PART-11",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-012",
+      "stl_file": "parts/part-012.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 012",
+      "joint_code": "PART-12",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-013",
+      "stl_file": "parts/part-013.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 013",
+      "joint_code": "PART-13",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-014",
+      "stl_file": "parts/part-014.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 014",
+      "joint_code": "PART-14",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-015",
+      "stl_file": "parts/part-015.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 015",
+      "joint_code": "PART-15",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-016",
+      "stl_file": "parts/part-016.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 016",
+      "joint_code": "PART-16",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-017",
+      "stl_file": "parts/part-017.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 017",
+      "joint_code": "PART-17",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-018",
+      "stl_file": "parts/part-018.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 018",
+      "joint_code": "PART-18",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-019",
+      "stl_file": "parts/part-019.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 019",
+      "joint_code": "PART-19",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-020",
+      "stl_file": "parts/part-020.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 020",
+      "joint_code": "PART-20",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-021",
+      "stl_file": "parts/part-021.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 021",
+      "joint_code": "PART-21",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-022",
+      "stl_file": "parts/part-022.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 022",
+      "joint_code": "PART-22",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-023",
+      "stl_file": "parts/part-023.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 023",
+      "joint_code": "PART-23",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-024",
+      "stl_file": "parts/part-024.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 024",
+      "joint_code": "PART-24",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-025",
+      "stl_file": "parts/part-025.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 025",
+      "joint_code": "PART-25",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-026",
+      "stl_file": "parts/part-026.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 026",
+      "joint_code": "PART-26",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-027",
+      "stl_file": "parts/part-027.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 027",
+      "joint_code": "PART-27",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-028",
+      "stl_file": "parts/part-028.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 028",
+      "joint_code": "PART-28",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-029",
+      "stl_file": "parts/part-029.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 029",
+      "joint_code": "PART-29",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-030",
+      "stl_file": "parts/part-030.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 030",
+      "joint_code": "PART-30",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-031",
+      "stl_file": "parts/part-031.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 031",
+      "joint_code": "PART-31",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-032",
+      "stl_file": "parts/part-032.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 032",
+      "joint_code": "PART-32",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-033",
+      "stl_file": "parts/part-033.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 033",
+      "joint_code": "PART-33",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-034",
+      "stl_file": "parts/part-034.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 034",
+      "joint_code": "PART-34",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-035",
+      "stl_file": "parts/part-035.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 035",
+      "joint_code": "PART-35",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-036",
+      "stl_file": "parts/part-036.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 036",
+      "joint_code": "PART-36",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-037",
+      "stl_file": "parts/part-037.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 037",
+      "joint_code": "PART-37",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-038",
+      "stl_file": "parts/part-038.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 038",
+      "joint_code": "PART-38",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-039",
+      "stl_file": "parts/part-039.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 039",
+      "joint_code": "PART-39",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-040",
+      "stl_file": "parts/part-040.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 040",
+      "joint_code": "PART-40",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-041",
+      "stl_file": "parts/part-041.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 041",
+      "joint_code": "PART-41",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-042",
+      "stl_file": "parts/part-042.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 042",
+      "joint_code": "PART-42",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-043",
+      "stl_file": "parts/part-043.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 043",
+      "joint_code": "PART-43",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-044",
+      "stl_file": "parts/part-044.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 044",
+      "joint_code": "PART-44",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-045",
+      "stl_file": "parts/part-045.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 045",
+      "joint_code": "PART-45",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-046",
+      "stl_file": "parts/part-046.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 046",
+      "joint_code": "PART-46",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-047",
+      "stl_file": "parts/part-047.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 047",
+      "joint_code": "PART-47",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-048",
+      "stl_file": "parts/part-048.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 048",
+      "joint_code": "PART-48",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-049",
+      "stl_file": "parts/part-049.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 049",
+      "joint_code": "PART-49",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-050",
+      "stl_file": "parts/part-050.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 050",
+      "joint_code": "PART-50",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-051",
+      "stl_file": "parts/part-051.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 051",
+      "joint_code": "PART-51",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-052",
+      "stl_file": "parts/part-052.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 052",
+      "joint_code": "PART-52",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-053",
+      "stl_file": "parts/part-053.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 053",
+      "joint_code": "PART-53",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-054",
+      "stl_file": "parts/part-054.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 054",
+      "joint_code": "PART-54",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-055",
+      "stl_file": "parts/part-055.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 055",
+      "joint_code": "PART-55",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-056",
+      "stl_file": "parts/part-056.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 056",
+      "joint_code": "PART-56",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-057",
+      "stl_file": "parts/part-057.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 057",
+      "joint_code": "PART-57",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-058",
+      "stl_file": "parts/part-058.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 058",
+      "joint_code": "PART-58",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-059",
+      "stl_file": "parts/part-059.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 059",
+      "joint_code": "PART-59",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-060",
+      "stl_file": "parts/part-060.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 060",
+      "joint_code": "PART-60",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-061",
+      "stl_file": "parts/part-061.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 061",
+      "joint_code": "PART-61",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-062",
+      "stl_file": "parts/part-062.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 062",
+      "joint_code": "PART-62",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-063",
+      "stl_file": "parts/part-063.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 063",
+      "joint_code": "PART-63",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-064",
+      "stl_file": "parts/part-064.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 064",
+      "joint_code": "PART-64",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-065",
+      "stl_file": "parts/part-065.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 065",
+      "joint_code": "PART-65",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-066",
+      "stl_file": "parts/part-066.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 066",
+      "joint_code": "PART-66",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-067",
+      "stl_file": "parts/part-067.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 067",
+      "joint_code": "PART-67",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-068",
+      "stl_file": "parts/part-068.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 068",
+      "joint_code": "PART-68",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-069",
+      "stl_file": "parts/part-069.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 069",
+      "joint_code": "PART-69",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-070",
+      "stl_file": "parts/part-070.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 070",
+      "joint_code": "PART-70",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-071",
+      "stl_file": "parts/part-071.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 071",
+      "joint_code": "PART-71",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-072",
+      "stl_file": "parts/part-072.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 072",
+      "joint_code": "PART-72",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-073",
+      "stl_file": "parts/part-073.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 073",
+      "joint_code": "PART-73",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-074",
+      "stl_file": "parts/part-074.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 074",
+      "joint_code": "PART-74",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-075",
+      "stl_file": "parts/part-075.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 075",
+      "joint_code": "PART-75",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-076",
+      "stl_file": "parts/part-076.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 076",
+      "joint_code": "PART-76",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-077",
+      "stl_file": "parts/part-077.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 077",
+      "joint_code": "PART-77",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-078",
+      "stl_file": "parts/part-078.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 078",
+      "joint_code": "PART-78",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-079",
+      "stl_file": "parts/part-079.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 079",
+      "joint_code": "PART-79",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-080",
+      "stl_file": "parts/part-080.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 080",
+      "joint_code": "PART-80",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-081",
+      "stl_file": "parts/part-081.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 081",
+      "joint_code": "PART-81",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-082",
+      "stl_file": "parts/part-082.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 082",
+      "joint_code": "PART-82",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-083",
+      "stl_file": "parts/part-083.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 083",
+      "joint_code": "PART-83",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-084",
+      "stl_file": "parts/part-084.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 084",
+      "joint_code": "PART-84",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-085",
+      "stl_file": "parts/part-085.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 085",
+      "joint_code": "PART-85",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-086",
+      "stl_file": "parts/part-086.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 086",
+      "joint_code": "PART-86",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-087",
+      "stl_file": "parts/part-087.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 087",
+      "joint_code": "PART-87",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-088",
+      "stl_file": "parts/part-088.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 088",
+      "joint_code": "PART-88",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-089",
+      "stl_file": "parts/part-089.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 089",
+      "joint_code": "PART-89",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-090",
+      "stl_file": "parts/part-090.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 090",
+      "joint_code": "PART-90",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-091",
+      "stl_file": "parts/part-091.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 091",
+      "joint_code": "PART-91",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-092",
+      "stl_file": "parts/part-092.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 092",
+      "joint_code": "PART-92",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-093",
+      "stl_file": "parts/part-093.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 093",
+      "joint_code": "PART-93",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-094",
+      "stl_file": "parts/part-094.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 094",
+      "joint_code": "PART-94",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-095",
+      "stl_file": "parts/part-095.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 095",
+      "joint_code": "PART-95",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-096",
+      "stl_file": "parts/part-096.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 096",
+      "joint_code": "PART-96",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-097",
+      "stl_file": "parts/part-097.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 097",
+      "joint_code": "PART-97",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-098",
+      "stl_file": "parts/part-098.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 098",
+      "joint_code": "PART-98",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-099",
+      "stl_file": "parts/part-099.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 099",
+      "joint_code": "PART-99",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-100",
+      "stl_file": "parts/part-100.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 100",
+      "joint_code": "PART-100",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-101",
+      "stl_file": "parts/part-101.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 101",
+      "joint_code": "PART-101",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-102",
+      "stl_file": "parts/part-102.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 102",
+      "joint_code": "PART-102",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-103",
+      "stl_file": "parts/part-103.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 103",
+      "joint_code": "PART-103",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-104",
+      "stl_file": "parts/part-104.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 104",
+      "joint_code": "PART-104",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-105",
+      "stl_file": "parts/part-105.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 105",
+      "joint_code": "PART-105",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-106",
+      "stl_file": "parts/part-106.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 106",
+      "joint_code": "PART-106",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-107",
+      "stl_file": "parts/part-107.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 107",
+      "joint_code": "PART-107",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-108",
+      "stl_file": "parts/part-108.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 108",
+      "joint_code": "PART-108",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-109",
+      "stl_file": "parts/part-109.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 109",
+      "joint_code": "PART-109",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-110",
+      "stl_file": "parts/part-110.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 110",
+      "joint_code": "PART-110",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-111",
+      "stl_file": "parts/part-111.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 111",
+      "joint_code": "PART-111",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-112",
+      "stl_file": "parts/part-112.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 112",
+      "joint_code": "PART-112",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-113",
+      "stl_file": "parts/part-113.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 113",
+      "joint_code": "PART-113",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-114",
+      "stl_file": "parts/part-114.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 114",
+      "joint_code": "PART-114",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-115",
+      "stl_file": "parts/part-115.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 115",
+      "joint_code": "PART-115",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-116",
+      "stl_file": "parts/part-116.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 116",
+      "joint_code": "PART-116",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-117",
+      "stl_file": "parts/part-117.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 117",
+      "joint_code": "PART-117",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-118",
+      "stl_file": "parts/part-118.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 118",
+      "joint_code": "PART-118",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-119",
+      "stl_file": "parts/part-119.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 119",
+      "joint_code": "PART-119",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-120",
+      "stl_file": "parts/part-120.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 120",
+      "joint_code": "PART-120",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-121",
+      "stl_file": "parts/part-121.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 121",
+      "joint_code": "PART-121",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-122",
+      "stl_file": "parts/part-122.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 122",
+      "joint_code": "PART-122",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-123",
+      "stl_file": "parts/part-123.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 123",
+      "joint_code": "PART-123",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-124",
+      "stl_file": "parts/part-124.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 124",
+      "joint_code": "PART-124",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-125",
+      "stl_file": "parts/part-125.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 125",
+      "joint_code": "PART-125",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-126",
+      "stl_file": "parts/part-126.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 126",
+      "joint_code": "PART-126",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-127",
+      "stl_file": "parts/part-127.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 127",
+      "joint_code": "PART-127",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-128",
+      "stl_file": "parts/part-128.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 128",
+      "joint_code": "PART-128",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-129",
+      "stl_file": "parts/part-129.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 129",
+      "joint_code": "PART-129",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-130",
+      "stl_file": "parts/part-130.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 130",
+      "joint_code": "PART-130",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-131",
+      "stl_file": "parts/part-131.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 131",
+      "joint_code": "PART-131",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-132",
+      "stl_file": "parts/part-132.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 132",
+      "joint_code": "PART-132",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-133",
+      "stl_file": "parts/part-133.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 133",
+      "joint_code": "PART-133",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-134",
+      "stl_file": "parts/part-134.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 134",
+      "joint_code": "PART-134",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-135",
+      "stl_file": "parts/part-135.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 135",
+      "joint_code": "PART-135",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-136",
+      "stl_file": "parts/part-136.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 136",
+      "joint_code": "PART-136",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-137",
+      "stl_file": "parts/part-137.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 137",
+      "joint_code": "PART-137",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-138",
+      "stl_file": "parts/part-138.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 138",
+      "joint_code": "PART-138",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-139",
+      "stl_file": "parts/part-139.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 139",
+      "joint_code": "PART-139",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-140",
+      "stl_file": "parts/part-140.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 140",
+      "joint_code": "PART-140",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-141",
+      "stl_file": "parts/part-141.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 141",
+      "joint_code": "PART-141",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-142",
+      "stl_file": "parts/part-142.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 142",
+      "joint_code": "PART-142",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-143",
+      "stl_file": "parts/part-143.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 143",
+      "joint_code": "PART-143",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-144",
+      "stl_file": "parts/part-144.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 144",
+      "joint_code": "PART-144",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-145",
+      "stl_file": "parts/part-145.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 145",
+      "joint_code": "PART-145",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-146",
+      "stl_file": "parts/part-146.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 146",
+      "joint_code": "PART-146",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-147",
+      "stl_file": "parts/part-147.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 147",
+      "joint_code": "PART-147",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-148",
+      "stl_file": "parts/part-148.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 148",
+      "joint_code": "PART-148",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-149",
+      "stl_file": "parts/part-149.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 149",
+      "joint_code": "PART-149",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-150",
+      "stl_file": "parts/part-150.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 150",
+      "joint_code": "PART-150",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-151",
+      "stl_file": "parts/part-151.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 151",
+      "joint_code": "PART-151",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-152",
+      "stl_file": "parts/part-152.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 152",
+      "joint_code": "PART-152",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-153",
+      "stl_file": "parts/part-153.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 153",
+      "joint_code": "PART-153",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-154",
+      "stl_file": "parts/part-154.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 154",
+      "joint_code": "PART-154",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-155",
+      "stl_file": "parts/part-155.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 155",
+      "joint_code": "PART-155",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-156",
+      "stl_file": "parts/part-156.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 156",
+      "joint_code": "PART-156",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-157",
+      "stl_file": "parts/part-157.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 157",
+      "joint_code": "PART-157",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-158",
+      "stl_file": "parts/part-158.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 158",
+      "joint_code": "PART-158",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-159",
+      "stl_file": "parts/part-159.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 159",
+      "joint_code": "PART-159",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-160",
+      "stl_file": "parts/part-160.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 160",
+      "joint_code": "PART-160",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-161",
+      "stl_file": "parts/part-161.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 161",
+      "joint_code": "PART-161",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-162",
+      "stl_file": "parts/part-162.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 162",
+      "joint_code": "PART-162",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-163",
+      "stl_file": "parts/part-163.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 163",
+      "joint_code": "PART-163",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-164",
+      "stl_file": "parts/part-164.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 164",
+      "joint_code": "PART-164",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-165",
+      "stl_file": "parts/part-165.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 165",
+      "joint_code": "PART-165",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-166",
+      "stl_file": "parts/part-166.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 166",
+      "joint_code": "PART-166",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-167",
+      "stl_file": "parts/part-167.stl",
+      "mass": 0,
+      "color": [
+        0.42,
+        0.45,
+        0.96
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 167",
+      "joint_code": "PART-167",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-168",
+      "stl_file": "parts/part-168.stl",
+      "mass": 0,
+      "color": [
+        0.67,
+        0.32,
+        0.91
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 168",
+      "joint_code": "PART-168",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-169",
+      "stl_file": "parts/part-169.stl",
+      "mass": 0,
+      "color": [
+        0.04,
+        0.72,
+        0.83
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 169",
+      "joint_code": "PART-169",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-170",
+      "stl_file": "parts/part-170.stl",
+      "mass": 0,
+      "color": [
+        0.91,
+        0.67,
+        0.03
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 170",
+      "joint_code": "PART-170",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    },
+    {
+      "part_name": "part-171",
+      "stl_file": "parts/part-171.stl",
+      "mass": 0,
+      "color": [
+        0.28,
+        0.65,
+        0.85
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "name_vi": "LINH KIỆN 171",
+      "joint_code": "PART-171",
+      "description": "Linh kiện được nhập tự động từ STEP assembly; có thể bổ sung mô tả kỹ thuật sau.",
+      "material": "Chưa khai báo",
+      "role": "Linh kiện cơ khí"
+    }
+  ],
+  "joints": []
+}

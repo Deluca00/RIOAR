@@ -1,0 +1,16 @@
+{
+  "name": "robot-arm-digital-twin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/sync-vendor.mjs",
+    "test": "node tests/pipeline.mjs"
+  },
+  "dependencies": {
+    "gsap": "3.12.5",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}

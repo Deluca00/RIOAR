@@ -1,0 +1,12 @@
+[Unit]
+Description=DATK 2027 Pi 5 CSI OV5647 to V4L2 Virtual Webcam Bridge
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/datk_csi_cam.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

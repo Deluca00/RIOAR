@@ -1,0 +1,751 @@
+import {
+  WRIST,
+  INDEX_MCP,
+  INDEX_TIP,
+  PINKY_MCP,
+  getOpenness,
+  isPinching,
+  getHandOrientation,
+} from './gestures.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const DEG_TO_RAD = Math.PI / 180;
+
+const PRIMARY_ITEMS = [
+  { id: 'explode', icon: '⊞', label: 'EXPLODE' },
+  { id: 'xray', icon: '◌', label: 'X-RAY' },
+  { id: 'library', icon: '▦', label: 'THƯ VIỆN' },
+  { id: 'reset', icon: '🎯', label: 'RESET' },
+  { id: 'tools', icon: '⚙', label: 'CÔNG CỤ ▸' },
+];
+
+const INSPECT_ITEMS = [
+  { id: 'zoom-in', icon: '＋', label: 'ZOOM +' },
+  { id: 'zoom-out', icon: '－', label: 'ZOOM −' },
+  { id: 'detail-fit', icon: '⊡', label: 'VỪA KHUNG' },
+  { id: 'close-spec', icon: '←', label: 'ĐÓNG' },
+  { id: 'tools', icon: '⚙', label: 'CÔNG CỤ ▸' },
+];
+
+const SUB_ITEMS = [
+  { id: 'scan', icon: '⌁', label: 'AI SCAN' },
+  { id: 'optics', icon: '🔭', label: 'QUANG HỌC' },
+  { id: 'grid', icon: '⊞', label: 'LƯỚI' },
+  { id: 'voice', icon: '🎙', label: 'GIỌNG NÓI' },
+  { id: 'guide', icon: '✋', label: 'HƯỚNG DẪN' },
+  { id: 'dock-toggle', icon: '▤', label: 'DOCK CŨ' },
+];
+
+const RING1_IN = 52;
+const RING1_OUT = 114;
+const RING1_SPAN = [-75, 75];
+const RING1_GAP = 2.5;
+
+const RING2_IN = 122;
+const RING2_OUT = 188;
+const RING2_SPAN = [-84, 84];
+const RING2_GAP = 2.0;
+
+const HUB_RADIUS = 44;
+const OPEN_HOLD_MS = 220;
+const CLOSE_GRACE_MS = 450;
+const DWELL_MS = 450;
+const CLICK_COOLDOWN_MS = 650;
+const MAX_PALM_OPEN_SPEED = 380;
+
+function projectMeanPalm(lm, project) {
+  const ids = [0, 5, 9, 13, 17];
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < ids.length; i++) {
+    const pt = project(lm[ids[i]]);
+    x += pt.x;
+    y += pt.y;
+  }
+  return { x: x / ids.length, y: y / ids.length };
+}
+
+/**
+ * Signed screen-space chirality score for left palm facing the camera/eye.
+ * Positive values (~+0.55..+0.95) indicate a physical left palm facing the user,
+ * invariant under in-plane rotation and camera mirroring.
+ */
+export function getLeftPalmFacingScore(lm, project) {
+  if (!lm || lm.length < 21 || typeof project !== 'function') return 0;
+  const p0 = project(lm[WRIST]);
+  const p5 = project(lm[INDEX_MCP]);
+  const p17 = project(lm[PINKY_MCP]);
+  if (!p0 || !p5 || !p17) return 0;
+  const v1x = p5.x - p0.x;
+  const v1y = p5.y - p0.y;
+  const v2x = p17.x - p0.x;
+  const v2y = p17.y - p0.y;
+  const cross = v1x * v2y - v1y * v2x;
+  const denom = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+  return denom > 1e-3 ? -cross / denom : 0;
+}
+
+/**
+ * Selects which detected hand is the left palm anchor and which is the pointing hand.
+ */
+export function selectPalmAnchorAndPointer(hands, project, options = {}) {
+  if (!Array.isArray(hands) || !hands.length || typeof project !== 'function') {
+    return { anchor: null, pointer: null };
+  }
+  const isOpen = Boolean(options.isOpen);
+  const pinned = Boolean(options.pinned);
+  const minScore = isOpen ? (options.closeScore ?? 0.15) : (options.openScore ?? 0.35);
+  const minOpenness = isOpen ? 0.38 : 0.48;
+
+  const evaluated = hands.map((lm, index) => ({
+    index,
+    lm,
+    openness: getOpenness(lm),
+    pinching: isPinching(lm),
+    score: getLeftPalmFacingScore(lm, project),
+    palmPt: projectMeanPalm(lm, project),
+  }));
+
+  let anchor = null;
+  for (const item of evaluated) {
+    if (item.score < minScore || item.openness < minOpenness || item.pinching) continue;
+    if (!anchor || item.score > anchor.score + 0.04 ||
+        (Math.abs(item.score - anchor.score) <= 0.04 && item.palmPt.x < anchor.palmPt.x)) {
+      anchor = item;
+    }
+  }
+
+  let pointer = null;
+  if (anchor && evaluated.length >= 2) {
+    const other = evaluated.find(item => item.index !== anchor.index);
+    if (other) {
+      pointer = {
+        ...other,
+        tip: project(other.lm[INDEX_TIP]),
+      };
+    }
+  } else if (!anchor && pinned && evaluated.length >= 1) {
+    const first = evaluated[0];
+    pointer = {
+      ...first,
+      tip: project(first.lm[INDEX_TIP]),
+    };
+  }
+
+  return { anchor, pointer };
+}
+
+function polarToXY(r, deg) {
+  const rad = deg * DEG_TO_RAD;
+  return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+}
+
+function buildSectorPath(rIn, rOut, startDeg, endDeg) {
+  const p1 = polarToXY(rOut, startDeg);
+  const p2 = polarToXY(rOut, endDeg);
+  const p3 = polarToXY(rIn, endDeg);
+  const p4 = polarToXY(rIn, startDeg);
+  const large = endDeg - startDeg > 180 ? 1 : 0;
+  return [
+    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+    `A ${rOut} ${rOut} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+    `A ${rIn} ${rIn} 0 ${large} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    'Z',
+  ].join(' ');
+}
+
+function buildArcPath(r, startDeg, endDeg) {
+  const p1 = polarToXY(r, startDeg);
+  const p2 = polarToXY(r, endDeg);
+  const large = endDeg - startDeg > 180 ? 1 : 0;
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+}
+
+function layoutRingSectors(items, rIn, rOut, [minDeg, maxDeg], gapDeg, ring) {
+  const step = (maxDeg - minDeg) / items.length;
+  return items.map((item, idx) => {
+    const startDeg = minDeg + idx * step + gapDeg / 2;
+    const endDeg = minDeg + (idx + 1) * step - gapDeg / 2;
+    const midDeg = (startDeg + endDeg) / 2;
+    const midR = (rIn + rOut) / 2;
+    const center = polarToXY(midR, midDeg);
+    return {
+      ...item,
+      ring,
+      rIn,
+      rOut,
+      startDeg,
+      endDeg,
+      midDeg,
+      center,
+      path: buildSectorPath(rIn, rOut, startDeg, endDeg),
+      dwellPath: buildArcPath(rOut - 3, startDeg + 2, endDeg - 2),
+      dwellLength: (rOut - 3) * (endDeg - startDeg - 4) * DEG_TO_RAD,
+    };
+  });
+}
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    el.setAttribute(k, String(v));
+  }
+  return el;
+}
+
+function clamp(v, min, max) {
+  return max < min ? min : Math.min(Math.max(v, min), max);
+}
+
+/**
+ * Creates a Triton-style 2-ring concentric SVG Palm Radial Launcher supporting both
+ * left/right dual-eye stereo projection and standard desktop fallback.
+ */
+export function createPalmRadialMenu({
+  project,
+  getBounds,
+  getState,
+  onAction,
+  onHoverAudio,
+  onClickAudio,
+  onStatus,
+} = {}) {
+  const layer = document.createElement('div');
+  layer.id = 'palm-radial-layer';
+  layer.className = 'palm-radial-layer';
+  layer.hidden = true;
+
+  const leftEye = createEyeRenderer('left');
+  const rightEye = createEyeRenderer('right');
+  layer.append(leftEye.host, rightEye.host);
+  document.body.appendChild(layer);
+
+  let enabled = false;
+  let open = false;
+  let pinned = false;
+  let submenuOpen = false;
+  let hoveredId = null;
+  let dwellProgress = 0;
+  let dwellTargetId = null;
+  let dwellStart = 0;
+  let openCandidateSince = 0;
+  let lostAt = 0;
+  let lastClickAt = 0;
+  let prevAnchorPalm = null;
+  let prevPointerPinch = false;
+  let smoothedAnchor = null;
+  let pointerRel = null;
+  let lastRing1Key = '';
+
+  function createEyeRenderer(side) {
+    const host = document.createElement('div');
+    host.className = `palm-radial-eye palm-radial-eye--${side}`;
+    const svg = createSvgEl('svg', {
+      class: 'palm-radial-svg',
+      viewBox: '-220 -220 440 440',
+      width: '440',
+      height: '440',
+    });
+
+    const ring1Group = createSvgEl('g', { class: 'palm-ring-1' });
+    const ring2Group = createSvgEl('g', { class: 'palm-ring-2' });
+    const hubGroup = createSvgEl('g', { class: 'palm-hub', role: 'button', tabindex: '-1' });
+    const hubBg = createSvgEl('circle', { class: 'palm-hub-bg', cx: 0, cy: 0, r: HUB_RADIUS });
+    const hubCore = createSvgEl('circle', { class: 'palm-hub-core', cx: 0, cy: 0, r: 9 });
+    const hubClock = createSvgEl('text', { class: 'palm-hub-clock', x: 0, y: -14, 'text-anchor': 'middle' });
+    const hubState = createSvgEl('text', { class: 'palm-hub-state', x: 0, y: 24, 'text-anchor': 'middle' });
+    const hubDwell = createSvgEl('circle', {
+      class: 'palm-dwell-arc',
+      cx: 0,
+      cy: 0,
+      r: HUB_RADIUS - 3,
+      fill: 'none',
+      'stroke-dasharray': (2 * Math.PI * (HUB_RADIUS - 3)).toFixed(2),
+      'stroke-dashoffset': (2 * Math.PI * (HUB_RADIUS - 3)).toFixed(2),
+    });
+    hubGroup.append(hubBg, hubCore, hubClock, hubState, hubDwell);
+
+    const pointerRing = createSvgEl('circle', {
+      class: 'palm-pointer-ring',
+      cx: 0,
+      cy: 0,
+      r: 13,
+    });
+    pointerRing.style.display = 'none';
+
+    svg.append(ring2Group, ring1Group, hubGroup, pointerRing);
+    host.appendChild(svg);
+
+    hubGroup.addEventListener('click', event => {
+      event.stopPropagation();
+      triggerAction('hub-pin');
+    });
+
+    const sectorEls = new Map();
+    return { host, svg, ring1Group, ring2Group, hubGroup, hubClock, hubState, hubDwell, pointerRing, sectorEls };
+  }
+
+  function populateRing(eye, group, sectors) {
+    group.replaceChildren();
+    for (const sector of sectors) {
+      eye.sectorEls.delete(sector.id);
+      const g = createSvgEl('g', {
+        class: 'palm-sector',
+        'data-action': sector.id,
+        'data-ring': String(sector.ring),
+        role: 'button',
+      });
+      const bg = createSvgEl('path', { class: 'palm-sector-bg', d: sector.path });
+      const dwellArc = createSvgEl('path', {
+        class: 'palm-dwell-arc',
+        d: sector.dwellPath,
+        fill: 'none',
+        'stroke-dasharray': sector.dwellLength.toFixed(2),
+        'stroke-dashoffset': sector.dwellLength.toFixed(2),
+      });
+      const icon = createSvgEl('text', {
+        class: 'palm-sector-icon',
+        x: sector.center.x.toFixed(1),
+        y: (sector.center.y - 5).toFixed(1),
+        'text-anchor': 'middle',
+      });
+      icon.textContent = sector.icon;
+      const label = createSvgEl('text', {
+        class: 'palm-sector-label',
+        x: sector.center.x.toFixed(1),
+        y: (sector.center.y + 11).toFixed(1),
+        'text-anchor': 'middle',
+      });
+      label.textContent = sector.label;
+      g.append(bg, dwellArc, icon, label);
+      g.addEventListener('click', event => {
+        event.stopPropagation();
+        triggerAction(sector.id);
+      });
+      group.appendChild(g);
+      eye.sectorEls.set(sector.id, { g, bg, dwellArc, icon, label, sector });
+    }
+  }
+
+  let ring1Sectors = [];
+  let ring2Sectors = layoutRingSectors(SUB_ITEMS, RING2_IN, RING2_OUT, RING2_SPAN, RING2_GAP, 2);
+  populateRing(leftEye, leftEye.ring2Group, ring2Sectors);
+  populateRing(rightEye, rightEye.ring2Group, ring2Sectors);
+
+  function ensureRing1Geometry(state) {
+    const modeKey = state.inspecting ? 'inspect' : 'normal';
+    if (modeKey === lastRing1Key) return;
+    lastRing1Key = modeKey;
+    const items = state.inspecting ? INSPECT_ITEMS : PRIMARY_ITEMS;
+    ring1Sectors = layoutRingSectors(items, RING1_IN, RING1_OUT, RING1_SPAN, RING1_GAP, 1);
+    populateRing(leftEye, leftEye.ring1Group, ring1Sectors);
+    populateRing(rightEye, rightEye.ring1Group, ring1Sectors);
+  }
+
+  function isActionDisabled(id, state) {
+    if (id === 'xray') return !state.canXRay;
+    if (id === 'scan') return !state.canScan;
+    return false;
+  }
+
+  function isActionActive(id, state) {
+    if (id === 'explode') return Boolean(state.exploded);
+    if (id === 'xray') return Boolean(state.xray);
+    if (id === 'tools') return submenuOpen;
+    if (id === 'grid') return Boolean(state.grid);
+    if (id === 'voice') return Boolean(state.voice);
+    if (id === 'dock-toggle') return Boolean(state.dockVisible);
+    return false;
+  }
+
+  function formatClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function computeLayout(palmPt) {
+    const bounds = getBounds?.() || {
+      left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight,
+      width: window.innerWidth, height: window.innerHeight,
+    };
+    const stereo = document.body.classList.contains('ar-stereo-mode');
+    const scale = Math.min(0.95, Math.max(0.55, (bounds.height - 24) / 390));
+    const rightR = submenuOpen ? 192 : 118;
+    const leftR = 46;
+    const vertR = submenuOpen ? 190 : 118;
+    const defaultY = bounds.top + bounds.height * 0.5;
+    const targetY = palmPt ? palmPt.y : defaultY;
+    const centerY = clamp(targetY, bounds.top + vertR * scale + 12, bounds.bottom - vertR * scale - 12);
+
+    if (stereo) {
+      const vw = window.innerWidth;
+      const half = vw / 2;
+      const rootStyles = getComputedStyle(document.documentElement);
+      const parseVw = (prop, fallbackVw) => {
+        const raw = rootStyles.getPropertyValue(prop).trim();
+        const num = parseFloat(raw);
+        return (Number.isFinite(num) ? num : fallbackVw) / 100 * vw;
+      };
+      const baseLeftX = parseVw('--ar-eye-left', 29) - 54;
+      const baseRightX = parseVw('--ar-eye-right', 71) - 54;
+      const minDxL = bounds.left + 12 + leftR * scale - baseLeftX;
+      const maxDxL = half - 14 - rightR * scale - baseLeftX;
+      const minDxR = half + 14 + leftR * scale - baseRightX;
+      const maxDxR = bounds.right - 12 - rightR * scale - baseRightX;
+      const desiredDx = palmPt ? (palmPt.x - baseLeftX) * 0.45 : 0;
+      const dx = clamp(desiredDx, Math.max(minDxL, minDxR), Math.min(maxDxL, maxDxR));
+      return {
+        stereo: true,
+        scale,
+        centerLeft: { x: baseLeftX + dx, y: centerY },
+        centerRight: { x: baseRightX + dx, y: centerY },
+      };
+    }
+
+    const baseX = palmPt ? palmPt.x : bounds.left + bounds.width * 0.42;
+    const centerX = clamp(baseX, bounds.left + 12 + leftR * scale, bounds.right - 12 - rightR * scale);
+    return {
+      stereo: false,
+      scale,
+      centerLeft: { x: centerX, y: centerY },
+      centerRight: null,
+    };
+  }
+
+  let lastLayout = computeLayout(null);
+
+  function renderVisuals() {
+    layer.hidden = !open;
+    if (!open) return;
+
+    const state = getState?.() || {};
+    ensureRing1Geometry(state);
+    lastLayout = computeLayout(smoothedAnchor);
+    const { stereo, scale, centerLeft, centerRight } = lastLayout;
+
+    leftEye.host.style.left = `${centerLeft.x.toFixed(1)}px`;
+    leftEye.host.style.top = `${centerLeft.y.toFixed(1)}px`;
+    leftEye.host.style.setProperty('--palm-scale', scale.toFixed(3));
+    leftEye.host.hidden = false;
+
+    if (stereo && centerRight) {
+      rightEye.host.style.left = `${centerRight.x.toFixed(1)}px`;
+      rightEye.host.style.top = `${centerRight.y.toFixed(1)}px`;
+      rightEye.host.style.setProperty('--palm-scale', scale.toFixed(3));
+      rightEye.host.hidden = false;
+    } else {
+      rightEye.host.hidden = true;
+    }
+
+    const clockText = formatClock();
+    const stateText = pinned ? '📌 GHIM' : state.inspecting ? 'CHI TIẾT' : 'AR MENU';
+    const eyes = stereo ? [leftEye, rightEye] : [leftEye];
+    const hubCircumference = 2 * Math.PI * (HUB_RADIUS - 3);
+
+    for (const eye of eyes) {
+      eye.host.classList.toggle('is-submenu-open', submenuOpen);
+      eye.host.classList.toggle('is-pinned', pinned);
+      eye.hubGroup.classList.toggle('is-hovered', hoveredId === 'hub-pin');
+      eye.hubGroup.classList.toggle('is-active', pinned);
+      eye.hubClock.textContent = clockText;
+      eye.hubState.textContent = stateText;
+      const hubProgress = hoveredId === 'hub-pin' ? dwellProgress : 0;
+      eye.hubDwell.style.strokeDashoffset = (hubCircumference * (1 - hubProgress)).toFixed(2);
+
+      for (const [, entry] of eye.sectorEls) {
+        const { id } = entry.sector;
+        const disabled = isActionDisabled(id, state);
+        const active = isActionActive(id, state);
+        const hovered = !disabled && hoveredId === id;
+        entry.g.classList.toggle('is-disabled', disabled);
+        entry.g.classList.toggle('is-active', active);
+        entry.g.classList.toggle('is-hovered', hovered);
+        if (id === 'explode' && entry.sector.ring === 1) {
+          entry.label.textContent = state.exploded ? 'ASSEMBLE' : 'EXPLODE';
+        }
+        const p = hovered ? dwellProgress : 0;
+        entry.dwellArc.style.strokeDashoffset = (entry.sector.dwellLength * (1 - p)).toFixed(2);
+      }
+
+      if (pointerRel) {
+        eye.pointerRing.style.display = 'block';
+        eye.pointerRing.setAttribute('cx', pointerRel.x.toFixed(1));
+        eye.pointerRing.setAttribute('cy', pointerRel.y.toFixed(1));
+        eye.pointerRing.classList.toggle('is-pinching', prevPointerPinch);
+      } else {
+        eye.pointerRing.style.display = 'none';
+      }
+    }
+  }
+
+  function triggerAction(id) {
+    const state = getState?.() || {};
+    if (id === 'hub-pin') {
+      pinned = !pinned;
+      onClickAudio?.();
+      onStatus?.(pinned ? 'MENU VÒNG TAY ĐÃ GHIM · CHẠM NÚT ĐỂ CHỌN' : 'ĐÃ BỎ GHIM · ÚP TAY ĐỂ ẨN MENU');
+      renderVisuals();
+      return true;
+    }
+    if (isActionDisabled(id, state)) return false;
+    onClickAudio?.();
+    if (id === 'tools') {
+      submenuOpen = !submenuOpen;
+      hoveredId = null;
+      dwellProgress = 0;
+      renderVisuals();
+      return true;
+    }
+    onAction?.(id);
+    if (!pinned && ['library', 'guide', 'optics'].includes(id)) {
+      close();
+    } else {
+      renderVisuals();
+    }
+    return true;
+  }
+
+  function hitTestPolar(relX, relY, state) {
+    const r = Math.hypot(relX, relY);
+    if (r <= HUB_RADIUS + 2) return 'hub-pin';
+    let deg = Math.atan2(relY, relX) / DEG_TO_RAD;
+    if (r >= RING1_IN - 2 && r <= RING1_OUT + 4) {
+      for (const s of ring1Sectors) {
+        if (deg >= s.startDeg - 1.5 && deg <= s.endDeg + 1.5) {
+          return isActionDisabled(s.id, state) ? null : s.id;
+        }
+      }
+    }
+    if (submenuOpen && r >= RING2_IN - 2 && r <= RING2_OUT + 8) {
+      for (const s of ring2Sectors) {
+        if (deg >= s.startDeg - 1.5 && deg <= s.endDeg + 1.5) {
+          return isActionDisabled(s.id, state) ? null : s.id;
+        }
+      }
+    }
+    return null;
+  }
+
+  function setHover(nextId, now) {
+    if (hoveredId !== nextId) {
+      hoveredId = nextId;
+      dwellTargetId = nextId;
+      dwellStart = nextId ? now : 0;
+      dwellProgress = 0;
+      if (nextId) onHoverAudio?.();
+    }
+  }
+
+  function openMenu(palmPt, now) {
+    open = true;
+    lostAt = 0;
+    smoothedAnchor = palmPt ? { ...palmPt } : null;
+    dwellTargetId = null;
+    hoveredId = null;
+    dwellProgress = 0;
+    lastClickAt = now;
+    renderVisuals();
+  }
+
+  function close() {
+    if (!open && layer.hidden) return;
+    open = false;
+    pinned = false;
+    submenuOpen = false;
+    hoveredId = null;
+    dwellTargetId = null;
+    dwellProgress = 0;
+    openCandidateSince = 0;
+    lostAt = 0;
+    prevAnchorPalm = null;
+    prevPointerPinch = false;
+    pointerRel = null;
+    layer.hidden = true;
+  }
+
+  function updateHands(hands, _results, now = performance.now(), dt = 1 / 30) {
+    if (!enabled) {
+      if (open) close();
+      return false;
+    }
+
+    const { anchor, pointer } = selectPalmAnchorAndPointer(hands, project, { isOpen: open, pinned });
+    const safeDt = Math.max(0.008, Math.min(dt || 1 / 30, 0.15));
+
+    if (!open) {
+      if (!anchor) {
+        openCandidateSince = 0;
+        prevAnchorPalm = null;
+        return false;
+      }
+      const speed = prevAnchorPalm
+        ? Math.hypot(anchor.palmPt.x - prevAnchorPalm.x, anchor.palmPt.y - prevAnchorPalm.y) / safeDt
+        : 0;
+      prevAnchorPalm = { ...anchor.palmPt };
+      if (speed > MAX_PALM_OPEN_SPEED) {
+        openCandidateSince = 0;
+        return false;
+      }
+      if (!openCandidateSince) openCandidateSince = now;
+      if (now - openCandidateSince >= OPEN_HOLD_MS) {
+        openMenu(anchor.palmPt, now);
+        return true;
+      }
+      return false;
+    }
+
+    // Menu is currently open
+    if (!anchor && !pinned) {
+      if (!lostAt) lostAt = now;
+      if (now - lostAt >= CLOSE_GRACE_MS) {
+        close();
+        return false;
+      }
+      renderVisuals();
+      return true;
+    }
+    lostAt = 0;
+
+    if (anchor && !pinned) {
+      if (!smoothedAnchor) smoothedAnchor = { ...anchor.palmPt };
+      else {
+        const dist = Math.hypot(anchor.palmPt.x - smoothedAnchor.x, anchor.palmPt.y - smoothedAnchor.y);
+        if (dist > 6) {
+          const alpha = 1 - Math.exp(-12 * safeDt);
+          smoothedAnchor.x += (anchor.palmPt.x - smoothedAnchor.x) * alpha;
+          smoothedAnchor.y += (anchor.palmPt.y - smoothedAnchor.y) * alpha;
+        }
+      }
+    }
+
+    const state = getState?.() || {};
+    ensureRing1Geometry(state);
+    lastLayout = computeLayout(smoothedAnchor);
+
+    let nextHover = null;
+    let pointerPinching = false;
+
+    if (pointer) {
+      let origin = lastLayout.centerLeft;
+      if (!pinned && anchor) {
+        origin = anchor.palmPt;
+      } else if (lastLayout.stereo && lastLayout.centerRight && pointer.tip.x > window.innerWidth / 2) {
+        origin = lastLayout.centerRight;
+      }
+      const rawRelX = (pointer.tip.x - origin.x) / lastLayout.scale;
+      const rawRelY = (pointer.tip.y - origin.y) / lastLayout.scale;
+      pointerRel = { x: rawRelX, y: rawRelY };
+      pointerPinching = pointer.pinching;
+      nextHover = hitTestPolar(rawRelX, rawRelY, state);
+    } else if (anchor) {
+      // 1-hand wrist-roll fallback when only the anchor hand is detected
+      pointerRel = null;
+      const { roll } = getHandOrientation(anchor.lm);
+      if (Math.abs(roll) > 0.24) {
+        const list = submenuOpen ? ring2Sectors : ring1Sectors;
+        const t = clamp((roll + 0.85) / 1.7, 0, 0.999);
+        const candidate = list[Math.floor(t * list.length)];
+        if (candidate && !isActionDisabled(candidate.id, state)) nextHover = candidate.id;
+      }
+      pointerPinching = isPinching(anchor.lm);
+    } else {
+      pointerRel = null;
+    }
+
+    setHover(nextHover, now);
+
+    const pinchJustPressed = pointerPinching && !prevPointerPinch;
+    prevPointerPinch = pointerPinching;
+
+    const cooledDown = now - lastClickAt >= CLICK_COOLDOWN_MS;
+    if (nextHover && cooledDown) {
+      if (pinchJustPressed) {
+        lastClickAt = now;
+        dwellProgress = 0;
+        dwellStart = now;
+        triggerAction(nextHover);
+      } else if (dwellTargetId === nextHover && dwellStart > 0) {
+        dwellProgress = clamp((now - dwellStart) / DWELL_MS, 0, 1);
+        if (dwellProgress >= 1) {
+          lastClickAt = now;
+          dwellProgress = 0;
+          dwellStart = now;
+          triggerAction(nextHover);
+        }
+      }
+    } else {
+      dwellProgress = 0;
+    }
+
+    if (open) {
+      onStatus?.(hoveredId
+        ? `MENU VÒNG TAY: ${hoveredId.toUpperCase()} · GIỮ HOẶC CHỤM NGÓN ĐỂ BẤM`
+        : 'MENU VÒNG TAY ĐANG MỞ · CHỈ VÀO MÚI QUẠT ĐỂ CHỌN');
+      renderVisuals();
+    }
+    return open;
+  }
+
+  return {
+    updateHands,
+    onTrackingReset() {
+      if (!pinned) close();
+    },
+    setEnabled(next) {
+      enabled = Boolean(next);
+      if (!enabled) close();
+    },
+    isEnabled: () => enabled,
+    isOpen: () => open,
+    isPinned: () => pinned,
+    setPinned(next) {
+      pinned = Boolean(next);
+      if (pinned && !open) openMenu(smoothedAnchor, performance.now());
+      else renderVisuals();
+    },
+    openForPreview({ pin = true, submenu = false } = {}) {
+      open = true;
+      pinned = Boolean(pin);
+      submenuOpen = Boolean(submenu);
+      smoothedAnchor = null;
+      pointerRel = null;
+      renderVisuals();
+    },
+    close,
+    setSubmenuOpen(next) {
+      submenuOpen = Boolean(next);
+      if (open) renderVisuals();
+    },
+    toggleSubmenu() {
+      submenuOpen = !submenuOpen;
+      if (open) renderVisuals();
+      return submenuOpen;
+    },
+    refresh() {
+      if (open) renderVisuals();
+    },
+    getStateSnapshot() {
+      const measureEye = eye => {
+        if (eye.host.hidden || layer.hidden) return null;
+        const parts = [eye.hubBg, eye.ring1Group, submenuOpen ? eye.ring2Group : null].filter(Boolean);
+        let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+        for (const el of parts) {
+          const box = el.getBoundingClientRect();
+          if (box.width <= 0 || box.height <= 0) continue;
+          l = Math.min(l, box.left); t = Math.min(t, box.top);
+          r = Math.max(r, box.right); b = Math.max(b, box.bottom);
+        }
+        return Number.isFinite(l) ? { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t } : null;
+      };
+      return {
+        enabled, open, pinned, submenuOpen, hoveredId,
+        leftRect: measureEye(leftEye),
+        rightRect: measureEye(rightEye),
+        layout: lastLayout,
+      };
+    },
+  };
+}

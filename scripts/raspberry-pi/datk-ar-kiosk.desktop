@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=DATK AR Kiosk
+Comment=Launch the Digital Twin inspection interface after desktop login
+Exec=/home/autobin/start_datk_ar_kiosk.sh
+X-GNOME-Autostart-enabled=true
+Terminal=false

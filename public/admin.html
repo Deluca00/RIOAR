@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DTX Studio — Quản lý Digital Twin & Kính AR</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+    body.theme-dark {
+      --bg: #11161d;
+      --surface: #18202a;
+      --surface-soft: #1e2835;
+      --border: #2a3646;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .wrap { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      padding: 18px 22px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+    }
+    .title { font-size: 18px; font-weight: 700; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      padding: 9px 14px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface); color: var(--text); text-decoration: none;
+      font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: var(--surface-soft); border-color: var(--accent); }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 20px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
+    h2 { margin: 0 0 14px; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:last-child td { border-bottom: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .ok { color: var(--green); background: var(--green-soft); }
+    .warn { color: var(--amber); background: var(--amber-soft); }
+    .bad { color: var(--red); background: var(--red-soft); }
+    .upload-box {
+      display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px;
+      border: 1.5px dashed var(--border); background: var(--surface-soft); margin-top: 14px;
+    }
+    input[type="text"], input[type="file"] {
+      padding: 9px 11px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text); font-size: 13px;
+    }
+    .log-list {
+      max-height: 210px; overflow-y: auto; font-size: 12.5px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .log-item {
+      padding: 8px 12px; border-radius: 8px; background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">3D</div>
+        <div>
+          <div class="title">Quản lý Digital Twin & Kính AR</div>
+          <div class="sub">Trung tâm phân phối mô hình 3D và theo dõi thiết bị Edge (Pi 5)</div>
+        </div>
+      </div>
+      <div class="nav">
+        <button id="btn-theme" class="btn">🌙 Nền tối dịu</button>
+        <button id="btn-refresh" class="btn">↻ Làm mới</button>
+        <a href="/" class="btn">Mở 3D Studio</a>
+        <a href="/?glasses=1" class="btn primary">Chế độ Kính AR</a>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="card">
+        <div class="kpi-label">Kính AR đang hoạt động</div>
+        <div class="kpi-val" id="kpi-online">--</div>
+        <div class="kpi-sub" id="kpi-nodes-total">Đang chờ tín hiệu từ Pi...</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Dữ liệu đồng bộ (Bundle)</div>
+        <div class="kpi-val" id="kpi-files">--</div>
+        <div class="kpi-sub" id="kpi-hash">SHA-256: --</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Mô hình CAD trong kho</div>
+        <div class="kpi-val" id="kpi-devices">--</div>
+        <div class="kpi-sub">Tự động cập nhật sang Pi mỗi 15 giây</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Cập nhật gần nhất</div>
+        <div class="kpi-val" id="kpi-time">--:--:--</div>
+        <div class="kpi-sub" id="kpi-status">Đang kết nối Server...</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2><span>Thiết bị Edge (Kính AR)</span><span class="pill ok">Live 3s</span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Tên máy / IP</th>
+              <th>Trạng thái</th>
+              <th>Đồng bộ</th>
+              <th>Nhiệt độ</th>
+              <th>Quạt</th>
+              <th>Lần cuối</th>
+            </tr>
+          </thead>
+          <tbody id="edge-tbody">
+            <tr><td colspan="6" class="muted">Đang chờ tín hiệu từ Pi 5...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2><span>Kho mô hình CAD</span><a href="/" class="btn" style="padding:5px 10px;font-size:12px;">Xem tất cả</a></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên thiết bị</th>
+              <th>Số chi tiết</th>
+            </tr>
+          </thead>
+          <tbody id="library-tbody"></tbody>
+        </table>
+
+        <form id="zip-form" class="upload-box">
+          <strong>Thêm mô hình mới (.ZIP chứa STEP hoặc STL)</strong>
+          <input id="zip-name" type="text" placeholder="Tên thiết bị (tùy chọn, ví dụ: Robot Mới)">
+          <input id="zip-file" type="file" accept=".zip" required>
+          <button type="submit" class="btn primary">Tải lên & Phát hành sang Kính</button>
+          <div id="zip-status" class="sub">Sau khi tải lên, Pi 5 sẽ tự động đồng bộ bản mới.</div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Nhật ký đồng bộ gần đây</h2>
+      <div id="log-list" class="log-list">
+        <div class="muted">Chưa có nhật ký đồng bộ nào.</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const el = id => document.getElementById(id);
+    const btnTheme = el('btn-theme');
+
+    function applyTheme(dark) {
+      document.body.classList.toggle('theme-dark', dark);
+      btnTheme.textContent = dark ? '☀️ Nền sáng dịu' : '🌙 Nền tối dịu';
+      try { localStorage.setItem('dtx-admin-dark', dark ? '1' : '0'); } catch {}
+    }
+    btnTheme.addEventListener('click', () => applyTheme(!document.body.classList.contains('theme-dark')));
+    try { if (localStorage.getItem('dtx-admin-dark') === '1') applyTheme(true); } catch {}
+
+    function makeCell(text, cls) {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.textContent = text;
+      return td;
+    }
+
+    function makePill(text, tone) {
+      const td = document.createElement('td');
+      const span = document.createElement('span');
+      span.className = `pill ${tone}`;
+      span.textContent = text;
+      td.appendChild(span);
+      return td;
+    }
+
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+        const data = await res.json();
+        const nodes = data.edge_nodes || [];
+        const onlineCount = nodes.filter(n => n.online).length;
+
+        el('kpi-online').textContent = `${onlineCount} / ${nodes.length}`;
+        el('kpi-nodes-total').textContent = nodes.length ? 'Gửi tín hiệu mỗi 15 giây' : 'Đang chờ Pi gửi tín hiệu...';
+        el('kpi-files').textContent = `${data.bundle.total_files} files (${(data.bundle.total_bytes / 1024 / 1024).toFixed(2)} MB)`;
+        el('kpi-hash').textContent = `Mã gói: ${data.bundle.bundle_hash.slice(0, 14)}…`;
+        el('kpi-devices').textContent = String((data.library_devices || []).length);
+        el('kpi-time').textContent = new Date(data.server_time * 1000).toLocaleTimeString('vi-VN');
+        el('kpi-status').textContent = 'Server đang hoạt động ổn định';
+
+        const edgeBody = el('edge-tbody');
+        edgeBody.replaceChildren();
+        if (!nodes.length) {
+          const tr = document.createElement('tr');
+          const td = makeCell('Chưa có thiết bị Edge nào báo về (chờ tối đa 15s)...', 'muted');
+          td.colSpan = 6;
+          tr.appendChild(td);
+          edgeBody.appendChild(tr);
+        } else {
+          for (const n of nodes) {
+            const tr = document.createElement('tr');
+            tr.appendChild(makeCell(`${n.node_id} (${n.ip})`));
+            tr.appendChild(makePill(n.online ? 'Online' : 'Offline', n.online ? 'ok' : 'bad'));
+            tr.appendChild(makePill(n.in_sync ? 'Đã đồng bộ' : 'Cần cập nhật', n.in_sync ? 'ok' : 'warn'));
+            const tempText = n.temp_c != null ? `${n.temp_c}°C` : '--';
+            const tempTone = n.temp_c >= 80 ? 'bad' : (n.temp_c >= 70 ? 'warn' : 'ok');
+            tr.appendChild(n.temp_c != null ? makePill(tempText, tempTone) : makeCell('--', 'muted'));
+            tr.appendChild(makeCell(n.fan_rpm != null ? `${n.fan_rpm} RPM` : '--'));
+            tr.appendChild(makeCell(`${n.seconds_ago}s trước`));
+            edgeBody.appendChild(tr);
+          }
+        }
+
+        const libBody = el('library-tbody');
+        libBody.replaceChildren();
+        for (const d of (data.library_devices || [])) {
+          const tr = document.createElement('tr');
+          tr.appendChild(makeCell(d.id));
+          tr.appendChild(makeCell(d.name));
+          tr.appendChild(makeCell(`${d.parts} part`));
+          libBody.appendChild(tr);
+        }
+
+        const logList = el('log-list');
+        logList.replaceChildren();
+        const logs = data.logs || [];
+        if (!logs.length) {
+          const empty = document.createElement('div');
+          empty.className = 'muted';
+          empty.textContent = 'Chưa có nhật ký đồng bộ nào.';
+          logList.appendChild(empty);
+        } else {
+          for (const item of logs) {
+            const row = document.createElement('div');
+            row.className = 'log-item';
+            const ts = new Date(item.time * 1000).toLocaleTimeString('vi-VN');
+            row.textContent = `[${ts}] ${item.message}`;
+            logList.appendChild(row);
+          }
+        }
+      } catch (err) {
+        el('kpi-status').textContent = `Lỗi kết nối Server: ${err.message}`;
+      }
+    }
+
+    el('btn-refresh').addEventListener('click', loadOverview);
+
+    el('zip-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const file = el('zip-file').files[0];
+      if (!file) return;
+      const statusEl = el('zip-status');
+      statusEl.textContent = `Đang tải lên và xử lý CAD (${file.name})...`;
+      const name = el('zip-name').value.trim();
+      const qs = new URLSearchParams({ filename: file.name });
+      if (name) qs.set('name', name);
+      try {
+        const res = await fetch(`/api/library/import-zip?${qs.toString()}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/zip' },
+          body: file,
+        });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.message || 'Import thất bại');
+        statusEl.textContent = `Đã phát hành "${payload.device?.name || file.name}"! Pi sẽ tự đồng bộ trong ~15s.`;
+        el('zip-form').reset();
+        loadOverview();
+      } catch (err) {
+        statusEl.textContent = `Lỗi: ${err.message}`;
+      }
+    });
+
+    loadOverview();
+    setInterval(loadOverview, 3000);
+  </script>
+</body>
+</html>

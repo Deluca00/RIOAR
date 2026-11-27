@@ -1,0 +1,8 @@
+profile {
+  output HDMI-A-1 enable mode 1440x2560@49.992001 position 0,0 transform flipped-270
+  exec sh -c "sleep 0.8 && killall pcmanfm"
+}
+
+profile {
+  output HDMI-A-2 enable transform normal
+}

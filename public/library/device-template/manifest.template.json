@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "ten-thiet-bi-khong-dau",
+  "name": "DEVICE NAME",
+  "name_vi": "Tên thiết bị",
+  "category": "Robot công nghiệp",
+  "description": "Mô tả ngắn cho thẻ thư viện.",
+  "thumbnail": "thumbnail.png",
+  "units": "millimetres",
+  "parts": [
+    {
+      "part_name": "base",
+      "stl_file": "library/ten-thiet-bi-khong-dau/parts/base.stl",
+      "mass": 0,
+      "translation": [0, 0, 0],
+      "rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "name_vi": "Chân đế",
+      "joint_code": "BASE",
+      "description": "Vai trò của linh kiện.",
+      "material": "Thép",
+      "role": "Cố định"
+    }
+  ],
+  "joints": []
+}

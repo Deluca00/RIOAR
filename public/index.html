@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="google" content="notranslate">
+    <title>DTX // AI-Integrated AR Digital Twin</title>
+    <link rel="icon" href="data:,">
+    <!-- Fonts Sci-Fi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="style.css?v=23">
+</head>
+<body>
+    <!-- 1. Real-World Camera Feed for AR Glasses Passthrough -->
+    <video id="ar-camera-feed" autoplay playsinline muted></video>
+
+    <!-- 2. WebGL 3D Robot Canvas -->
+    <div id="webgl-container">
+        <div id="detail-tools" class="detail-tools" hidden aria-label="Điều khiển góc nhìn linh kiện">
+            <button id="btn-zoom-in" class="hud-btn ghost" aria-label="Phóng to">+</button>
+            <button id="btn-zoom-out" class="hud-btn ghost" aria-label="Thu nhỏ">−</button>
+            <button id="btn-detail-fit" class="hud-btn ghost">VỪA KHUNG</button>
+            <button id="btn-drag-mode" class="hud-btn ghost" aria-pressed="false">⟳ KÉO: XOAY</button>
+        </div>
+    </div>
+
+    <section id="model-loading" class="model-loading" role="status" aria-live="polite">
+        <div class="model-loading__core" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="model-loading__title" id="model-loading-title">DIGITAL TWIN // INITIALIZING</div>
+        <div class="model-loading__detail" id="model-loading-detail">Đang kết nối thư viện CAD…</div>
+        <div class="model-loading__bar"><span id="model-loading-fill"></span></div>
+        <div class="model-loading__meta"><span id="model-loading-count">0 / 0 PARTS</span><span id="model-loading-percent">0%</span></div>
+    </section>
+    <div id="model-status" class="model-status" role="status" aria-live="polite">Đang tải mô hình…</div>
+
+    <!-- Live system telemetry. MQTT values are explicitly simulated until a gateway is connected. -->
+    <aside class="telemetry-rail" aria-label="Telemetry hệ thống">
+        <div class="telemetry-rail__head"><span class="pulse-dot"></span> AI INSPECTION CORE</div>
+        <div class="telemetry-row"><span>RENDER / FPS</span><b id="telemetry-fps">60</b></div>
+        <div class="telemetry-row"><span>WIFI / NET</span><b id="telemetry-wifi">CHECKING…</b></div>
+        <div class="telemetry-row"><span>MQTT / SIM</span><b id="telemetry-mqtt">-- ms</b></div>
+        <div class="telemetry-row"><span>SPATIAL XYZ</span><b id="telemetry-position">0.00 / 0.00 / 0.00</b></div>
+        <div class="telemetry-row telemetry-row--warn"><span>AI ANOMALY</span><b id="telemetry-anomaly">MONITORING</b></div>
+        <div class="telemetry-scale"><span>SYS.TWIN</span><i></i><span>V2.7.04</span></div>
+    </aside>
+
+    <div id="ai-scan-overlay" class="ai-scan-overlay" aria-hidden="true">
+        <div class="target-reticle target-reticle--one"></div>
+        <div class="target-reticle target-reticle--two"></div>
+        <span>AI TARGET LOCK // SWEEP IN PROGRESS</span>
+    </div>
+    <div id="selection-pulse" class="selection-pulse" aria-hidden="true">
+        <span class="selection-pulse__ring"></span>
+        <span class="selection-pulse__label">AI COMPONENT LOCKED</span>
+    </div>
+    <div id="ar-cal-grid" class="ar-cal-grid" hidden aria-hidden="true">
+        <div class="ar-cal-grid__safe">
+            <span class="ar-cal-grid__badge">TRITON 2560×1440 // SAFE AREA 80%</span>
+        </div>
+        <div class="ar-cal-grid__crosshair"></div>
+    </div>
+
+    <!-- 3. Hand Tracking Skeleton Canvas Overlay -->
+    <canvas id="hand-skeleton-canvas"></canvas>
+
+    <!-- 4. SVG Leader Lines Layer (Neon Leader Lines) -->
+    <svg id="ar-svg-layer"></svg>
+
+    <!-- 5. Floating AR 3D Spatial Tags Container -->
+    <div id="ar-tags-layer"></div>
+
+    <!-- 6. Spatial Virtual Mouse Cursor (Bám theo ngón trỏ tay phải) -->
+    <div id="spatial-cursor" class="spatial-cursor hidden">
+        <div class="cursor-dot"></div>
+        <div class="cursor-ring"></div>
+        <div id="cursor-label" class="cursor-label">POINTER</div>
+    </div>
+
+    <!-- 7. AR Glasses HUD Frame (Corner Brackets) -->
+    <div class="ar-hud-frame">
+        <div class="frame-corner top-left"></div>
+        <div class="frame-corner top-right"></div>
+        <div class="frame-corner bottom-left"></div>
+        <div class="frame-corner bottom-right"></div>
+    </div>
+
+    <!-- 7. AR Glasses Top Navigation Bar -->
+    <header class="ar-top-bar">
+        <div class="brand-section">
+            <div class="pulse-dot"></div>
+            <div class="brand-text">
+                <span class="brand-title">DTX // AI INSPECTION</span>
+                <span class="brand-sub">LIVE AR DIGITAL TWIN // ROBOT ARM 4-DOF</span>
+            </div>
+        </div>
+
+        <div class="status-center">
+            <div class="hud-pill" id="pill-wifi" title="Trạng thái kết nối Wi-Fi và Internet">
+                <span class="pill-dot off" id="wifi-dot"></span>
+                <span id="label-wifi">WIFI: …</span>
+            </div>
+            <div class="hud-pill" id="pill-camera">
+                <span class="pill-dot off"></span>
+                <span id="label-camera">CAMERA: TẮT</span>
+            </div>
+            <div class="hud-pill" id="pill-gesture">
+                <span class="pill-icon">✋</span>
+                <span id="label-gesture">CỬ CHỈ: CHỜ BÀN TAY</span>
+            </div>
+            <div class="hud-meter">
+                <span class="meter-label">TEARDOWN:</span>
+                <div class="meter-bar">
+                    <div id="meter-fill" class="meter-fill" style="width: 0%;"></div>
+                </div>
+                <span id="meter-percent" class="meter-val">0%</span>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <div id="dock-drag-handle" class="dock-drag-handle" data-hand-drag="dock" role="button" tabindex="0"
+                aria-label="Giữ chụm và kéo để di chuyển bảng công cụ"
+                title="Kéo để di chuyển bảng công cụ · nhấn đúp để trả về mặc định">
+                <span>⋮⋮ KÉO BẢNG</span>
+                <button id="btn-reset-dock" class="dock-reset" type="button"
+                    aria-label="Trả bảng công cụ về vị trí mặc định">↺</button>
+            </div>
+            <button id="btn-open-library" class="hud-btn library-btn" aria-haspopup="dialog">
+                ▦ THƯ VIỆN
+            </button>
+            <button id="btn-toggle-cam" class="hud-btn primary">
+                <span class="btn-icon">◉</span> AR CAMERA
+            </button>
+            <button id="btn-toggle-explode" class="hud-btn secondary">
+                <span class="btn-icon">⊞</span> EXPLODE VIEW
+            </button>
+            <button id="btn-toggle-xray" class="hud-btn ghost" disabled aria-pressed="false" title="Hiển thị mô hình trong mờ với đường viền hologram">◌ X-RAY</button>
+            <button id="btn-reset-view" class="hud-btn ghost">
+                <span class="btn-icon">🎯</span> RESET GÓC NHÌN
+            </button>
+            <details class="hud-tools">
+                <summary class="hud-btn ghost">⚙ CÔNG CỤ</summary>
+                <div class="hud-tools-menu">
+                    <button id="btn-toggle-ar-glasses" class="hud-btn ghost" aria-pressed="false">🕶 AR GLASSES</button>
+                    <button id="btn-toggle-cal-grid" class="hud-btn ghost" aria-pressed="false">⊞ LƯỚI CĂN KÍNH</button>
+                    <button id="btn-toggle-stereo" class="hud-btn ghost" aria-pressed="false">👓 CHIA 2 MẮT</button>
+                    <button id="btn-toggle-stereo-hud" class="hud-btn ghost" aria-pressed="false">ⓘ HUD THÔNG SỐ: ẨN</button>
+                    <button id="btn-toggle-palm-launcher" class="hud-btn ghost" aria-pressed="false">🖐 MENU VÒNG TAY</button>
+                    <button id="btn-toggle-optics" class="hud-btn ghost" aria-pressed="false">🔭 CĂN QUANG HỌC AR</button>
+                    <button id="btn-toggle-voice" class="hud-btn ghost" aria-pressed="false">🎙 GIỌNG NÓI</button>
+                    <button id="btn-replay-scan" class="hud-btn ghost" disabled>⌁ AI SCAN</button>
+                    <button id="btn-reset-parts" class="hud-btn ghost" disabled title="Trả vị trí và góc xoay về trạng thái bung/lắp hiện tại">↩ ĐẶT LẠI LINH KIỆN</button>
+                    <button id="btn-open-guide" class="hud-btn ghost" aria-haspopup="dialog">✋ HƯỚNG DẪN</button>
+                </div>
+            </details>
+        </div>
+    </header>
+
+    <section id="device-library" class="device-library" role="dialog" aria-modal="true" aria-labelledby="library-title" hidden>
+        <div class="library-backdrop" data-close-library></div>
+        <div class="library-panel">
+            <header class="library-header">
+                <div>
+                    <span class="library-eyebrow">CAD DIGITAL TWIN</span>
+                    <h2 id="library-title">THƯ VIỆN THIẾT BỊ</h2>
+                    <p>Chọn thiết bị để nạp mô hình, metadata và các tương tác AR.</p>
+                </div>
+                <button id="btn-close-library" class="btn-close" aria-label="Đóng thư viện thiết bị">&times;</button>
+            </header>
+            <div class="library-controls">
+                <label class="library-search">
+                    <span>⌕</span><input id="library-search" type="search" placeholder="Tìm thiết bị, nhóm hoặc thẻ…" autocomplete="off">
+                </label>
+                <div id="library-categories" class="library-categories" aria-label="Lọc nhóm thiết bị"></div>
+            </div>
+            <div id="library-grid" class="library-grid" aria-live="polite"></div>
+            <aside class="library-import-note">
+                <strong>THÊM MODEL CAD MỚI</strong>
+                <span>Đặt mỗi thiết bị trong <code>library/&lt;device-id&gt;/</code>, tạo <code>manifest.json</code>, STL cho từng part rồi đăng ký vào <code>library/index.json</code>.</span>
+                <div class="library-zip-import">
+                    <label for="library-import-name">TÊN MODEL (TÙY CHỌN)</label>
+                    <input id="library-import-name" type="text" maxlength="80" placeholder="Lấy từ tên file ZIP">
+                    <button id="library-import-dropzone" class="library-dropzone" type="button">
+                        <span>⇩ KÉO ZIP CAD VÀO ĐÂY HOẶC BẤM ĐỂ CHỌN</span>
+                        <small>Nhận .ZIP có STEP/STP hoặc STL · tối đa 250 MB</small>
+                    </button>
+                    <input id="library-import-file" type="file" accept=".zip,application/zip" hidden>
+                    <p id="library-import-status" class="library-import-status" role="status" aria-live="polite"></p>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <aside id="ar-optics-panel" class="ar-optics-panel" hidden aria-label="Hiệu chuẩn quang học kính AR">
+        <header class="optics-header">
+            <strong>🔭 QUANG HỌC KÍNH AR</strong>
+            <button id="btn-close-optics" class="btn-close" aria-label="Đóng hiệu chuẩn">&times;</button>
+        </header>
+        <label class="optics-row">
+            <span>Độ cong AR (K1): <b id="val-optics-k1">0.45</b></span>
+            <input id="opt-k1" type="range" min="-0.80" max="1.20" step="0.02" value="0.45">
+        </label>
+        <label class="optics-row">
+            <span>Nghiêng gương 45°: <b id="val-optics-keystone">-0.10</b></span>
+            <input id="opt-keystone" type="range" min="-0.40" max="0.40" step="0.02" value="-0.10">
+        </label>
+        <label class="optics-row">
+            <span>Tâm 2 mắt (IPD): <b id="val-optics-offset">-0.08</b></span>
+            <input id="opt-offset" type="range" min="-0.35" max="0.35" step="0.01" value="-0.08">
+        </label>
+        <label class="optics-row">
+            <span>Thu phóng vùng vẽ: <b id="val-optics-zoom">2.55</b></span>
+            <input id="opt-zoom" type="range" min="0.75" max="3.50" step="0.05" value="2.55">
+        </label>
+        <label class="optics-row">
+            <span>Cắt mép trên (%): <b id="val-optics-top">0%</b></span>
+            <input id="opt-top" type="range" min="0" max="65" step="1" value="0">
+        </label>
+        <div class="optics-actions">
+            <button id="btn-optics-grid" class="hud-btn ghost" aria-pressed="false">⊞ LƯỚI</button>
+            <button id="btn-optics-swap" class="hud-btn ghost" aria-pressed="false">⇄ ĐỔI L/R</button>
+            <button id="btn-optics-reset" class="hud-btn ghost">↺ RESET</button>
+        </div>
+    </aside>
+
+    <section id="guide-modal" class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-step-title" hidden>
+        <div class="guide-backdrop" data-close-guide></div>
+        <div class="guide-card">
+            <header class="guide-header">
+                <div class="guide-meta">
+                    <span id="guide-step-badge" class="guide-badge">BƯỚC 1 / 5</span>
+                    <div id="guide-dots" class="guide-dots" aria-label="Tiến trình hướng dẫn"></div>
+                </div>
+                <button id="btn-close-guide" class="btn-close" aria-label="Thoát hướng dẫn">&times;</button>
+            </header>
+            <div class="guide-body">
+                <div id="guide-step-visual" class="guide-visual" aria-hidden="true"></div>
+                <h2 id="guide-step-title" class="guide-title">Bật Camera & Cấp quyền</h2>
+                <p id="guide-step-desc" class="guide-desc"></p>
+                <div id="guide-step-tip" class="guide-tip"></div>
+            </div>
+            <footer class="guide-footer">
+                <button id="btn-guide-skip" class="hud-btn ghost">Đã hiểu, thoát</button>
+                <div class="guide-nav">
+                    <button id="btn-guide-prev" class="hud-btn ghost">← Quay lại</button>
+                    <button id="btn-guide-next" class="hud-btn primary">Tiếp tục →</button>
+                </div>
+            </footer>
+        </div>
+    </section>
+
+    <!-- 8. Bottom Quick Selection Bar (Pills for 5 Parts) -->
+    <footer class="ar-bottom-bar">
+        <div class="quick-pills-label">COMPONENT INDEX //</div>
+        <div class="quick-pills-container" id="parts-pill-container">
+        </div>
+    </footer>
+
+    <!-- 9. Right CAD Digital Twin Specification Panel -->
+    <aside id="cad-spec-panel" class="cad-panel hidden">
+        <div class="cad-header">
+            <div class="cad-badge">SPATIAL INSPECTION // CAD</div>
+            <button id="btn-close-spec" class="btn-close" aria-label="Đóng chi tiết, quay lại toàn bộ thiết bị">&times;</button>
+        </div>
+        <h2 id="spec-part-title" class="spec-title">TÊN CHI TIẾT</h2>
+        <div id="spec-joint-code" class="spec-code">KHỚP TRỤC / PHÂN LOẠI</div>
+
+        <section class="diagnostic-readout" aria-label="Chẩn đoán mô phỏng">
+            <div class="diagnostic-readout__head"><span>DIAGNOSTICS / SIMULATION</span><b id="diag-state">NOMINAL</b></div>
+            <canvas id="vibration-scope" width="300" height="72" aria-label="Biểu đồ dao động mô phỏng"></canvas>
+            <div class="diagnostic-metrics">
+                <div><span>TEMP</span><b id="diag-temp">-- °C</b></div>
+                <div><span>VIBRATION</span><b id="diag-vibration">-- mm/s</b></div>
+                <div><span>DEMO CONFIDENCE</span><b id="diag-confidence">--%</b></div>
+            </div>
+            <p id="diag-message">Chọn một hotspot để mở thông số mô phỏng.</p>
+        </section>
+
+        <details class="cad-meta-details">
+            <summary>▤ THÔNG SỐ CAD <span>CHI TIẾT +</span></summary>
+            <div class="spec-divider"></div>
+
+        <div class="spec-section">
+            <div class="spec-label">CHỨC NĂNG KỸ THUẬT:</div>
+            <p id="spec-description" class="spec-desc">Mô tả chức năng chi tiết trong cụm cánh tay robot.</p>
+        </div>
+
+        <div class="spec-grid">
+            <div class="spec-cell">
+                <span class="cell-label">KHỐI LƯỢNG (CAD)</span>
+                <span id="spec-mass" class="cell-val">0.00 kg</span>
+            </div>
+            <div class="spec-cell">
+                <span class="cell-label">VẬT LIỆU</span>
+                <span id="spec-material" class="cell-val">Hợp kim</span>
+            </div>
+            <div class="spec-cell full-width">
+                <span class="cell-label">KÍCH THƯỚC BAO (X × Y × Z)</span>
+                <span id="spec-dimensions" class="cell-val">0 × 0 × 0 mm</span>
+            </div>
+            <div class="spec-cell full-width">
+                <span class="cell-label">VAI TRÒ HỆ THỐNG</span>
+                <span id="spec-role" class="cell-val">Truyền động</span>
+            </div>
+        </div>
+        </details>
+
+        <div class="cad-actions">
+            <button id="btn-isolate-part" class="hud-btn warning">
+                ← ĐÓNG THÔNG SỐ
+            </button>
+            <p class="inspection-help">Trỏ vào nút → chạm ngón cái + trỏ để click → tách ra để bấm tiếp.<br>Xòe tay và rê để xoay · Giữ yên hoặc nắm tay để dừng.<br>Cong tay hứng bên dưới rồi xoay cổ tay · Tách/chụm hai tay để zoom.<br>Chạm rồi thả để chọn linh kiện · Giữ chụm để cầm kéo.<br>Chuột: kéo trái xoay · kéo phải di chuyển · cuộn zoom.</p>
+        </div>
+    </aside>
+
+    <!-- Import Map: Ánh xạ các thư viện sang ES Module CDN -->
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/examples/jsm/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+        "three/examples/jsm/loaders/STLLoader.js": "./vendor/STLLoader.js"
+      }
+    }
+    </script>
+
+    <!-- GSAP dùng chung cho rã lớp, camera và quét xuất hiện -->
+    <script src="vendor/gsap.min.js"></script>
+
+    <!-- Main ES Module Entry Point -->
+    <script type="module" src="app.js?v=18"></script>
+</body>
+</html>

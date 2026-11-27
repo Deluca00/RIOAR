@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "title": "THƯ VIỆN THIẾT BỊ CAD",
+  "devices": [
+    {
+      "id": "robot-arm-4dof",
+      "manifest": "library/robot-arm-4dof/manifest.json"
+    },
+    {
+      "id": "community-robot-arm",
+      "manifest": "library/community-robot-arm/manifest.json"
+    }
+  ]
+}

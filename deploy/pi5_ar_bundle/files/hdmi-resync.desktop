@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=HDMI MIPI Boot Resync
+Exec=/home/autobin/hdmi_boot_resync.sh
+X-GNOME-Autostart-enabled=true

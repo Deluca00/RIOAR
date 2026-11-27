@@ -1,0 +1,9 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.backups/
+test-results/
+datk-screen-after-reboot.png
+.DS_Store
+Thumbs.db

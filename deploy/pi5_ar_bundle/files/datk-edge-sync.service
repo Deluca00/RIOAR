@@ -1,0 +1,14 @@
+[Unit]
+Description=DATK 2027 Edge Delta Sync Client
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=autobin
+WorkingDirectory=/home/autobin
+ExecStart=/usr/bin/python3 /home/autobin/edge_sync_client.py --server http://192.168.137.1:8000 --target /home/autobin/datk_edge --interval 15
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

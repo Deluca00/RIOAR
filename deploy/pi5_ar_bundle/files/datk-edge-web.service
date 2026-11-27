@@ -1,0 +1,13 @@
+[Unit]
+Description=DATK 2027 Edge Local Web Server
+After=network.target
+
+[Service]
+User=autobin
+WorkingDirectory=/home/autobin/datk_edge
+ExecStart=/usr/bin/python3 /home/autobin/datk_edge_server.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Robot Arm 4-DOF hologram">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071a2c"/><stop offset="1" stop-color="#030712"/></linearGradient>
+    <linearGradient id="arm" x2="1"><stop stop-color="#45e8ff"/><stop offset="1" stop-color="#676cff"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#bg)"/>
+  <g fill="none" stroke="#1f9db8" opacity=".38"><ellipse cx="320" cy="295" rx="225" ry="33"/><ellipse cx="320" cy="295" rx="150" ry="21"/></g>
+  <g filter="url(#glow)" stroke="url(#arm)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M226 270 L226 209 L332 156 L456 122"/>
+    <path d="M456 122 L522 154" stroke="#f6c45e"/>
+  </g>
+  <g fill="#0d3951" stroke="#65f5ff" stroke-width="7">
+    <path d="M145 269h165l26 23H120z"/><rect x="180" y="197" width="92" height="74" rx="12"/>
+    <circle cx="332" cy="156" r="35"/><circle cx="456" cy="122" r="29"/><circle cx="522" cy="154" r="19"/>
+  </g>
+  <g fill="#dcfbff"><circle cx="332" cy="156" r="10"/><circle cx="456" cy="122" r="8"/><circle cx="522" cy="154" r="6"/></g>
+  <text x="38" y="54" fill="#7ef6ff" font-family="Arial, sans-serif" font-size="23" font-weight="700" letter-spacing="3">ROBOT ARM 4-DOF</text>
+  <text x="38" y="82" fill="#89a8bb" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">CAD DIGITAL TWIN</text>
+</svg>

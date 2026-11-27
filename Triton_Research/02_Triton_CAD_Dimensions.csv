@@ -1,0 +1,25 @@
+parameter,value_mm,source_filename,method,classification,uncertainty_or_limitation
+Halo outer STL bounding X extent,184.511,Halo.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation; STL unit inferred as mm
+Halo outer STL bounding Y extent,114.471,Halo.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation; not reflector aperture
+Halo outer STL bounding Z extent,21.029,Halo.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 1 outer X extent,16.245,Lens attacher part 1.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 1 outer Y extent,159.331,Lens attacher part 1.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 1 outer Z extent,9.000,Lens attacher part 1.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 2 outer X extent,13.191,Lens attacher part 2.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 2 outer Y extent,148.487,Lens attacher part 2.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Lens attacher part 2 outer Z extent,9.000,Lens attacher part 2.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Two lens attachers combined X envelope,71.590,Lens attacher part 1.stl; Lens attacher part 2.stl,union of direct STL bounds,direct mesh measurement,printed-retainer envelope only; not reflector width
+Two lens attachers combined Y envelope,163.817,Lens attacher part 1.stl; Lens attacher part 2.stl,union of direct STL bounds,direct mesh measurement,printed-retainer envelope only; not reflector height
+Two lens attachers combined Z envelope,14.872,Lens attacher part 1.stl; Lens attacher part 2.stl,union of direct STL bounds,direct mesh measurement,assembly placement in STL frame; not clamp gap
+Lens attacher part 1 circular through-feature diameter,5.469,Lens attacher part 1.stl,mid-thickness planar mesh section and equivalent-area diameter,direct mesh measurement,likely mounting/clearance feature; ±0.1 mm mesh uncertainty; function not labeled in CAD
+Lens attacher mounting-hole center-to-center,UNKNOWN,Lens attacher part 1.stl; Lens attacher part 2.stl,not reliably identifiable from triangulated mesh,unknown,do not infer from visual mesh only
+Reflector holder nominal thickness part 1,9.000,Lens attacher part 1.stl,STL Z extent,direct mesh measurement,outer bound not local clamp thickness
+Reflector holder nominal thickness part 2,9.000,Lens attacher part 2.stl,STL Z extent,direct mesh measurement,outer bound not local clamp thickness
+Display tray outer X extent,82.500,Display Trey.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Display tray outer Y extent,149.172,Display Trey.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Display tray outer Z extent,6.000,Display Trey.stl,trimesh mesh axis-aligned bounds,direct mesh measurement,±0.1 mm tessellation
+Reflector mounting angle,UNKNOWN,No reflector mesh or assembly constraint supplied,not measurable from supplied CAD,unknown,requires physical donor reflector/fixture measurement
+Reflector mounting clearance,UNKNOWN,No reflector mesh or clamp-datum drawing supplied,not measurable from supplied CAD,unknown,requires physical reflector thickness/profile measurement
+LCD-to-reflector distance,UNKNOWN,No reflector geometry or optical datum supplied,not measurable from supplied CAD,unknown,requires physical measurement or original optical CAD
+Eye position relative to reflector,UNKNOWN,No head/eye reference or optical prescription supplied,not measurable from supplied CAD,unknown,requires optical alignment test with wearer
+Reflector curvature,UNKNOWN,No reflector mesh or optical prescription supplied,not measurable from supplied CAD,unknown,STL parts are not the purchased optical surface

@@ -575,6 +575,110 @@ export async function testPalmMenu(page) {
   assert.equal(tritonUxRes.openAfterFlip, false, 'Turning Left palm down >= 320ms must close even pinned menu');
 
   console.log('PASS Browser E2E: stereo paged palm launcher swaps Level 1 <-> Level 2 in place, fist steps back, palm-flip closes, drags hub, and permanently hides classic dock.');
+
+  // 8. Real-camera stereo FOV reachability, Left-Eye/Right-Eye 3D picking, temporal smoothing, and root-fist stability
+  const fovReport = await page.evaluate(async () => {
+    const { ARHandTracker } = await import('/hands.js?v=7');
+    const canvas = document.getElementById('hand-skeleton-canvas');
+    const video = document.getElementById('ar-camera-feed');
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.round(rect.width || window.innerWidth);
+    canvas.height = Math.round(rect.height || (window.innerHeight - 48));
+    Object.defineProperty(video, 'videoWidth', { configurable: true, value: 640 });
+    Object.defineProperty(video, 'videoHeight', { configurable: true, value: 480 });
+
+    const tracker = new ARHandTracker(video, canvas, { embeddedGpu: true });
+    const makeNorm = (px, py) => Array.from({ length: 21 }, (_, idx) => ({
+      x: px + ((idx % 5) - 2) * 0.012,
+      y: py - Math.floor(idx / 5) * 0.02,
+      z: 0,
+    }));
+    const rawXs = [];
+    const smoothXs = [];
+    for (let i = 0; i < 14; i += 1) {
+      const jitter = (i % 2 === 0 ? 1 : -1) * 0.012;
+      const lx = 0.34 + jitter;
+      rawXs.push(lx);
+      const l = makeNorm(lx, 0.56);
+      const r = makeNorm(0.68 - jitter, 0.52);
+      const res = i % 2 === 0
+        ? { landmarks: [l, r], handedness: [[{ categoryName: 'Left', score: 0.94 }], [{ categoryName: 'Right', score: 0.95 }]] }
+        : { landmarks: [r, l], handedness: [[{ categoryName: 'Right', score: 0.95 }], [{ categoryName: 'Left', score: 0.94 }]] };
+      const out = tracker._smoothDetections(res, 2000 + i * 33);
+      const li = out.handedness.findIndex(h => h[0]?.categoryName === 'Left');
+      smoothXs.push(out.landmarks[li][9].x);
+      if (i === 13) tracker.drawOverlay(out);
+    }
+    const rawSpan = Math.max(...rawXs.slice(3)) - Math.min(...rawXs.slice(3));
+    const smoothSpan = Math.max(...smoothXs.slice(3)) - Math.min(...smoothXs.slice(3));
+
+    const ctx = canvas.getContext('2d');
+    const halfW = Math.floor(canvas.width / 2);
+    const lDat = ctx.getImageData(0, 0, halfW - 10, canvas.height).data;
+    const rDat = ctx.getImageData(halfW + 10, 0, canvas.width - (halfW + 10), canvas.height).data;
+    let leftInk = 0;
+    let rightInk = 0;
+    for (let i = 3; i < lDat.length; i += 4) if (lDat[i] > 20) leftInk += 1;
+    for (let i = 3; i < rDat.length; i += 4) if (rDat[i] > 20) rightInk += 1;
+
+    // Stereo 3D eye picking check via stereoWarp.screenToEyeRayInput
+    const cRect = window.app.renderer.domElement.getBoundingClientRect();
+    let leftHit = null;
+    let rightHit = null;
+    for (let x = Math.round(cRect.left + cRect.width * 0.20); x <= cRect.left + cRect.width * 0.36; x += 20) {
+      for (let y = Math.round(cRect.top + cRect.height * 0.32); y <= cRect.top + cRect.height * 0.68; y += 20) {
+        window.app.picker.move(x, y);
+        const h = window.app.picker.update();
+        if (h) { leftHit = h.name; break; }
+      }
+      if (leftHit) break;
+    }
+    for (let x = Math.round(cRect.left + cRect.width * 0.62); x <= cRect.left + cRect.width * 0.80; x += 20) {
+      for (let y = Math.round(cRect.top + cRect.height * 0.32); y <= cRect.top + cRect.height * 0.68; y += 20) {
+        window.app.picker.move(x, y);
+        const h = window.app.picker.update();
+        if (h) { rightHit = h.name; break; }
+      }
+      if (rightHit) break;
+    }
+    window.app.picker.move(-9999, -9999);
+    window.app.picker.update();
+
+    // Open menu at comfortable camera norm (0.34, 0.56), verify L1 sectors lie inside FOV & root fist stays open
+    const t = window.__palmTest;
+    const palmProj = tracker.projectLandmark({ x: 0.34, y: 0.56 });
+    const anchor = { cx: palmProj.x, cy: palmProj.y + rect.top };
+    const leftOpen = t.makeHand({ ...anchor, palmUp: true, open: true });
+    t.sendHands([leftOpen], 13200, ['Left']);
+    t.sendHands([leftOpen], 13600, ['Left']);
+    const l1Sectors = [...document.querySelectorAll('.palm-sector[data-action]')]
+      .filter(el => ['explode', 'xray', 'library', 'reset', 'tools'].includes(el.dataset.action))
+      .filter(el => el.getBoundingClientRect().left < window.innerWidth / 2)
+      .map(el => {
+        const r = el.getBoundingClientRect();
+        return tracker.unprojectScreenPoint(r.left + r.width / 2, r.top + r.height / 2, rect.top);
+      });
+    const leftFist = t.makeHand({ ...anchor, palmUp: true, open: false, pinching: false });
+    t.sendHands([leftFist], 13800, ['Left']);
+    t.sendHands([leftFist], 14100, ['Left']);
+    const stayedOpenOnRootFist = window.app.palmMenu.isOpen();
+    const palmDown = t.makeHand({ ...anchor, palmUp: false, open: true });
+    t.sendHands([palmDown], 14300, ['Left']);
+    t.sendHands([palmDown], 14650, ['Left']);
+    const closedOnFlip = !window.app.palmMenu.isOpen();
+
+    return { rawSpan, smoothSpan, leftInk, rightInk, leftHit, rightHit, l1Sectors, stayedOpenOnRootFist, closedOnFlip };
+  });
+  assert.ok(fovReport.smoothSpan < fovReport.rawSpan * 0.65, `Expected smoothing <0.65 raw (${fovReport.smoothSpan} vs ${fovReport.rawSpan})`);
+  assert.ok(fovReport.leftInk > 80 && fovReport.rightInk > 80, `Expected dual-eye hand skeleton ink (${fovReport.leftInk}, ${fovReport.rightInk})`);
+  assert.ok(fovReport.leftHit && fovReport.rightHit, `Expected stereo eye raycast hits in both eyes (${fovReport.leftHit}, ${fovReport.rightHit})`);
+  assert.equal(fovReport.l1Sectors.length, 5, 'Expected 5 Left-Eye L1 sectors for FOV reachability');
+  for (const p of fovReport.l1Sectors) {
+    assert.ok(p.x >= 0.05 && p.x <= 0.95 && p.y >= 0.05 && p.y <= 0.95, `Sector unreachable in camera FOV: (${p.x}, ${p.y})`);
+  }
+  assert.equal(fovReport.stayedOpenOnRootFist, true, 'Fist while already on Level 1 must stay stably open');
+  assert.equal(fovReport.closedOnFlip, true, 'Rotating Left palm down must close menu cleanly');
+  console.log(`PASS Stereo FOV + Smoothing + Stereo Raycast (${fovReport.leftHit}/${fovReport.rightHit}) + Root-Fist stability.`);
 }
 
 async function main() {

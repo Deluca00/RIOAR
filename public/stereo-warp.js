@@ -185,5 +185,37 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
     quadMaterial.dispose();
   }
 
-  return { render, setParams, getParams, dispose };
+  function screenToEyeRayInput(clientX, clientY, rect) {
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    stereoCamera.aspect = 0.5;
+    stereoCamera.eyeSep = params.eyeSep;
+    camera.updateMatrixWorld();
+    stereoCamera.update(camera);
+
+    const halfW = rect.width / 2;
+    const isRight = (clientX - rect.left) >= halfW;
+    const eyeX = (clientX - rect.left) - (isRight ? halfW : 0);
+    const vUvX = eyeX / Math.max(1, halfW);
+    const vUvY = 1 - (clientY - rect.top) / Math.max(1, rect.height);
+    const offsetSign = isRight ? 1 : -1;
+    const cx = 0.5 + offsetSign * params.centerOffset;
+    const dx = (vUvX - cx) * 2 * params.zoom;
+    const dy = (vUvY - 0.5) * 2 * params.zoom;
+    const dkx = dx * (1 + params.keystone * dy);
+    const r2 = dkx * dkx + dy * dy;
+    const factor = 1 + params.k1 * r2 + params.k2 * r2 * r2;
+    const wx = dkx * factor * 0.5 + 0.5;
+    const wy = dy * factor * 0.5 + 0.5;
+    const eyeCam = isRight
+      ? (params.swapEyes ? stereoCamera.cameraL : stereoCamera.cameraR)
+      : (params.swapEyes ? stereoCamera.cameraR : stereoCamera.cameraL);
+    return {
+      ndcX: wx * 2 - 1,
+      ndcY: wy * 2 - 1,
+      inBounds: wx >= 0 && wx <= 1 && wy >= 0 && wy <= 1,
+      camera: eyeCam,
+    };
+  }
+
+  return { render, setParams, getParams, screenToEyeRayInput, dispose };
 }

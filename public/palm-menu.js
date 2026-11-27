@@ -51,14 +51,15 @@ const RING2_GAP = 2.0;
 const HUB_RADIUS = 44;
 const OPEN_HOLD_MS = 280;
 const CLOSE_GRACE_MS = 750;
-const FLIP_CLOSE_MS = 320;
+const FLIP_CLOSE_MS = 280;
 const DWELL_MS = 480;
 const CLICK_COOLDOWN_MS = 650;
 const MAX_PALM_OPEN_SPEED = 320;
 const MIN_HANDEDNESS_SCORE = 0.55;
+const MIN_KEEP_HANDEDNESS = 0.42;
 const FIST_CLOSE_MS = 180;
-const FIST_MAX_OPENNESS = 0.26;
-const FIST_RELEASE_OPENNESS = 0.36;
+const FIST_MAX_OPENNESS = 0.28;
+const FIST_RELEASE_OPENNESS = 0.44;
 const HUB_DRAG_THRESHOLD = 12;
 
 /**
@@ -114,7 +115,8 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
   const isOpen = Boolean(options.isOpen);
   const pinned = Boolean(options.pinned);
   const minScore = isOpen ? (options.closeScore ?? 0.20) : (options.openScore ?? 0.42);
-  const minOpenness = isOpen ? 0.40 : 0.52;
+  const minOpenness = isOpen ? 0.34 : 0.52;
+  const minHandedness = isOpen ? MIN_KEEP_HANDEDNESS : MIN_HANDEDNESS_SCORE;
   const isGlassesPov = options.isGlassesPov ??
     (typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode')));
   const handednessList = Array.isArray(options.handedness) ? options.handedness : null;
@@ -138,7 +140,7 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
   // Strict Left-hand lock: when handedness is reported, only a confident Left hand may anchor the menu.
   let anchor = null;
   for (const item of evaluated) {
-    if (item.side !== null && (item.side !== 'Left' || item.sideScore < MIN_HANDEDNESS_SCORE)) {
+    if (item.side !== null && (item.side !== 'Left' || item.sideScore < minHandedness)) {
       continue;
     }
     if (item.score < minScore || item.openness < minOpenness || item.pinching) continue;
@@ -411,7 +413,8 @@ export function createPalmRadialMenu({
       width: window.innerWidth, height: window.innerHeight,
     };
     const stereo = document.body.classList.contains('ar-stereo-mode');
-    const scale = Math.min(0.95, Math.max(0.55, (bounds.height - 24) / 390));
+    const maxScale = stereo ? 0.82 : 0.95;
+    const scale = Math.min(maxScale, Math.max(0.52, (bounds.height - 24) / 390));
     const rightR = 118;
     const leftR = 46;
     const vertR = 118;
@@ -428,19 +431,21 @@ export function createPalmRadialMenu({
         const num = parseFloat(raw);
         return (Number.isFinite(num) ? num : fallbackVw) / 100 * vw;
       };
-      const baseLeftX = parseVw('--ar-eye-left', 29) - 54;
-      const baseRightX = parseVw('--ar-eye-right', 71) - 54;
-      const minDxL = bounds.left + 12 + leftR * scale - baseLeftX;
-      const maxDxL = half - 14 - rightR * scale - baseLeftX;
-      const minDxR = half + 14 + leftR * scale - baseRightX;
-      const maxDxR = bounds.right - 12 - rightR * scale - baseRightX;
-      const desiredDx = palmPt ? (palmPt.x - baseLeftX) * 0.45 : 0;
-      const dx = clamp(desiredDx, Math.max(minDxL, minDxR), Math.min(maxDxL, maxDxR));
+      const eyeLeftX = parseVw('--ar-eye-left', 29);
+      const eyeRightX = parseVw('--ar-eye-right', 71);
+      const eyeDelta = eyeRightX - eyeLeftX;
+      const safeLeftEdge = Math.max(bounds.left + 12, vw * 0.10 + 6);
+      const safeRightEdge = Math.min(bounds.right - 12, vw * 0.90 - 6);
+      const minLeftX = Math.max(safeLeftEdge + leftR * scale, half + 14 + leftR * scale - eyeDelta);
+      const maxLeftX = Math.min(half - 14 - rightR * scale, safeRightEdge - rightR * scale - eyeDelta);
+      const defaultLeftX = eyeLeftX - 54;
+      const targetLeftX = palmPt ? palmPt.x + 14 : defaultLeftX;
+      const centerLeftX = clamp(targetLeftX, minLeftX, maxLeftX);
       return {
         stereo: true,
         scale,
-        centerLeft: { x: baseLeftX + dx, y: centerY },
-        centerRight: { x: baseRightX + dx, y: centerY },
+        centerLeft: { x: centerLeftX, y: centerY },
+        centerRight: { x: centerLeftX + eyeDelta, y: centerY },
       };
     }
 
@@ -680,22 +685,21 @@ export function createPalmRadialMenu({
       if (!fistLatched) {
         if (!fistSince) fistSince = now;
         if (now - fistSince >= FIST_CLOSE_MS) {
-          onClickAudio?.();
+          fistLatched = true;
+          hoveredId = null;
+          dwellTargetId = null;
+          dwellStart = 0;
+          dwellProgress = 0;
+          lostAt = 0;
           if (submenuOpen) {
+            onClickAudio?.();
             submenuOpen = false;
-            fistLatched = true;
             lastClickAt = now;
-            hoveredId = null;
-            dwellTargetId = null;
-            dwellStart = 0;
-            dwellProgress = 0;
-            lostAt = 0;
             onStatus?.('ĐÃ NẮM TAY LÙI VỀ TẦNG 1 · XÒE TAY LẠI ĐỂ DÙNG');
-            renderVisuals();
-            return true;
+          } else {
+            onStatus?.('ĐANG Ở TẦNG 1 · XOAY ÚP BÀN TAY ĐỂ ĐÓNG MENU');
           }
-          onStatus?.('ĐÃ NẮM TAY ĐÓNG MENU VÒNG TAY');
-          close();
+          renderVisuals();
           return true;
         }
       }
@@ -708,7 +712,7 @@ export function createPalmRadialMenu({
 
     // 2) Rotating / flipping left hand palm-down closes the menu immediately (even if pinned).
     const leftScore = leftHandLm ? getLeftPalmFacingScore(leftHandLm, project) : null;
-    if (leftScore !== null && leftScore <= -0.25 && leftOpenness >= 0.38) {
+    if (leftScore !== null && leftScore <= -0.22 && leftOpenness >= 0.28) {
       if (!flipCloseSince) flipCloseSince = now;
       if (now - flipCloseSince >= FLIP_CLOSE_MS) {
         onClickAudio?.();
@@ -771,7 +775,7 @@ export function createPalmRadialMenu({
     prevPointerPinch = pointerPinching;
     const cooledDown = now - lastClickAt >= CLICK_COOLDOWN_MS;
 
-    // Pinned Hub Pinch & Drag
+    // Pinned Hub Pinch & Drag (also supports immediate pinch-drag directly from unpinned state)
     if (pinned && hubPinchStart) {
       if (pointerPinching && pointer) {
         const dx = pointer.tip.x - hubPinchStart.tip.x;
@@ -781,7 +785,7 @@ export function createPalmRadialMenu({
         }
         if (hubPinchStart.dragged) {
           smoothedAnchor = {
-            x: hubPinchStart.baseAnchor.x + (hubPinchStart.stereo ? dx / 0.45 : dx),
+            x: hubPinchStart.baseAnchor.x + dx,
             y: hubPinchStart.baseAnchor.y + dy,
           };
           lastLayout = computeLayout(smoothedAnchor);
@@ -796,6 +800,7 @@ export function createPalmRadialMenu({
         return true;
       } else {
         const wasDragged = hubPinchStart.dragged;
+        const wasInitiallyPinned = hubPinchStart.wasInitiallyPinned;
         hubPinchStart = null;
         lastClickAt = now;
         dwellProgress = 0;
@@ -805,6 +810,7 @@ export function createPalmRadialMenu({
           renderVisuals();
           return true;
         }
+        if (!wasInitiallyPinned) pinned = false;
         triggerAction('hub-pin');
         return open;
       }
@@ -814,13 +820,19 @@ export function createPalmRadialMenu({
 
     if (nextHover && cooledDown) {
       if (pinchJustPressed) {
-        if (nextHover === 'hub-pin' && pinned && pointer) {
+        if (nextHover === 'hub-pin' && pointer) {
+          const wasInitiallyPinned = pinned;
+          pinned = true;
           hubPinchStart = {
             tip: { ...pointer.tip },
-            baseAnchor: smoothedAnchor ? { ...smoothedAnchor } : { ...lastLayout.centerLeft },
+            baseAnchor: {
+              x: lastLayout.centerLeft.x - (lastLayout.stereo ? 14 : 0),
+              y: lastLayout.centerLeft.y,
+            },
             stereo: lastLayout.stereo,
             at: now,
             dragged: false,
+            wasInitiallyPinned,
           };
           dwellProgress = 0;
           renderVisuals();

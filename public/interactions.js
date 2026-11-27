@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 // Pipeline 1: one ray and one highlighted mesh for both mouse and hand input.
-export function createPartPicker(camera, canvas, modelParts, canPick = () => true) {
+export function createPartPicker(camera, canvas, modelParts, canPick = () => true, mapPointer = null) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  let activeCamera = camera;
   let active = false;
   let hovered = null;
   let locked = null;
@@ -42,6 +43,14 @@ export function createPartPicker(camera, canvas, modelParts, canPick = () => tru
 
   function move(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
+    const mapped = mapPointer?.(clientX, clientY, rect);
+    if (mapped) {
+      pointer.set(mapped.ndcX, mapped.ndcY);
+      activeCamera = mapped.camera || camera;
+      active = Boolean(mapped.inBounds);
+      return;
+    }
+    activeCamera = camera;
     pointer.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1,
@@ -62,9 +71,9 @@ export function createPartPicker(camera, canvas, modelParts, canPick = () => tru
       return null;
     }
     // Camera/mesh matrices must be current even before the next render.
-    camera.updateMatrixWorld();
+    activeCamera.updateMatrixWorld();
     modelParts.forEach(mesh => mesh.updateWorldMatrix(true, false));
-    raycaster.setFromCamera(pointer, camera);
+    raycaster.setFromCamera(pointer, activeCamera);
     const hit = raycaster.intersectObjects(modelParts, false)
       .find(intersection => intersection.object.visible && canPick(intersection));
     intersection = hit ?? null;

@@ -52,9 +52,10 @@ html, body {
     display: block;
 }
 
-/* Forward-facing POV camera on AR glasses must not be horizontally mirrored */
+/* Forward-facing POV camera on AR glasses and stereo hand canvas handle their own mirroring */
 body.ar-glasses-mode #ar-camera-feed,
-body.ar-glasses-mode #hand-skeleton-canvas {
+body.ar-glasses-mode #hand-skeleton-canvas,
+body.ar-stereo-mode #hand-skeleton-canvas {
     transform: none;
 }
 
@@ -2157,22 +2158,66 @@ body.ar-stereo-mode .cad-panel .cad-meta-details summary { padding: 5px 1px; fon
 body.ar-stereo-mode .cad-panel .spec-desc,
 body.ar-stereo-mode .cad-panel .inspection-help { font-size: 9.5px; line-height: 1.35; margin-top: 5px; }
 
+body.ar-stereo-mode > .ar-optics-panel,
+body.ar-stereo-mode > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode.has-top-offset > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel:not([hidden]),
 body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel {
-    top: calc(var(--ar-top-offset, 0px) + 78px);
-    right: auto;
-    bottom: auto;
-    width: min(25vw, 280px);
-    transform: translateX(-50%) translate(var(--stereo-optics-x, 0px), var(--stereo-optics-y, 0px)) scale(.78);
-    transform-origin: top center;
+body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel:not([hidden]) {
+    top: calc(var(--ar-top-offset, 0px) + 10vh + 44px) !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: min(19vw, 232px) !important;
+    max-height: calc((100vh - var(--ar-top-offset, 0px) - 20vh - 50px) / 0.78) !important;
+    transform: translateX(-50%) translate(var(--stereo-optics-x, 0px), var(--stereo-optics-y, 0px)) scale(.78) !important;
+    transform-origin: top center !important;
 }
-body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel { left: calc(var(--ar-eye-left, 29vw) + 9vw); }
-body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel { left: calc(var(--ar-eye-right, 71vw) + 9vw); }
+body.ar-stereo-mode > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel {
+    left: calc(var(--ar-eye-left, 29vw) + 11.5vw) !important;
+}
+body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset .stereo-hud-mirror--optics > .ar-optics-panel {
+    left: calc(var(--ar-eye-right, 71vw) + 11.5vw) !important;
+}
+/* When CAD spec inspection card shares the right edge of each eye, park Optics cleanly to the left of each eye center */
+body.ar-stereo-mode.inspecting > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.inspecting > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel {
+    left: calc(var(--ar-eye-left, 29vw) - 9vw) !important;
+}
+body.ar-stereo-mode.inspecting .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset.inspecting .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.inspecting .stereo-hud-mirror--optics > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting .stereo-hud-mirror--optics > .ar-optics-panel {
+    left: calc(var(--ar-eye-right, 71vw) - 9vw) !important;
+}
+
+body.ar-stereo-mode .optics-header {
+    padding-right: 48px;
+    font-size: 10px;
+}
 
 /* A DOM leader line lives in screen coordinates, not in each stereo camera.
    Hide it in paired mode rather than presenting a false, crossing depth cue. */
 body.ar-stereo-mode #ar-svg-layer,
 body.ar-stereo-mode #ar-tags-layer,
+body.ar-stereo-mode .selection-pulse,
 body.ar-stereo-mode .spatial-cursor { display: none; }
 
 /* Keep the optical view quiet by default. The dock remains visible; status,
@@ -2180,10 +2225,36 @@ body.ar-stereo-mode .spatial-cursor { display: none; }
 body.ar-stereo-mode:not(.stereo-readouts-visible) > .ar-top-bar,
 body.ar-stereo-mode:not(.stereo-readouts-visible) > .telemetry-rail,
 body.ar-stereo-mode:not(.stereo-readouts-visible) > .ar-bottom-bar,
+body.ar-stereo-mode:not(.stereo-readouts-visible) > .model-status,
 body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--top-bar > .ar-top-bar,
 body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--telemetry > .telemetry-rail,
 body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--bottom-bar > .ar-bottom-bar {
     display: none !important;
+}
+
+/* Keep boot/scan overlay and scan reticles inside the optical eye workspaces instead of straddling the nose gap. */
+body.ar-stereo-mode .model-loading {
+    left: var(--ar-eye-left, 29vw);
+    top: calc(var(--ar-top-offset, 48vh) + (100vh - var(--ar-top-offset, 48vh)) * 0.5);
+    width: min(230px, 27vw);
+    padding: 14px;
+}
+body.ar-stereo-mode .ai-scan-overlay > span {
+    left: var(--ar-eye-left, 29vw);
+    top: calc(var(--ar-top-offset, 48vh) + 6vh);
+    font-size: 9px;
+}
+body.ar-stereo-mode .target-reticle--one {
+    left: calc(var(--ar-eye-left, 29vw) - 32px);
+    top: calc(var(--ar-top-offset, 48vh) + 18vh);
+    width: 64px;
+    height: 64px;
+}
+body.ar-stereo-mode .target-reticle--two {
+    left: calc(var(--ar-eye-right, 71vw) - 32px);
+    top: calc(var(--ar-top-offset, 48vh) + 18vh);
+    width: 64px;
+    height: 64px;
 }
 
 .stereo-panel-drag-handle {

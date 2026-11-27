@@ -7,18 +7,18 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
-import { createHandControls } from './hand-controls.js?v=4';
+import { createHandControls } from './hand-controls.js?v=5';
 import { createViewControls } from './view-controls.js';
-import { createPartGrab } from './part-grab.js';
+import { createPartGrab } from './part-grab.js?v=2';
 import { createObjectRotation } from './object-rotation.js';
 import { createHandUI } from './hand-ui.js?v=2';
 import { createAudioFeedback } from './audio-feedback.js';
 import { createVoiceControls } from './voice-controls.js';
 import { createXRayEffect } from './xray-effect.js';
-import { createPartPicker, createExplodedView } from './interactions.js';
+import { createPartPicker, createExplodedView } from './interactions.js?v=2';
 import { createSpawnScan } from './scan-effect.js';
-import { createStereoWarp } from './stereo-warp.js';
-import { createPalmRadialMenu } from './palm-menu.js?v=5';
+import { createStereoWarp } from './stereo-warp.js?v=2';
+import { createPalmRadialMenu } from './palm-menu.js?v=7';
 
 // ========================================================
 // 1. THREE.JS SCENE, LIGHTS & RENDERER (DIRECT RENDERING)
@@ -886,8 +886,13 @@ function clearSelection() {
 // Selection remains in the CAD panel; only hover changes emissive.
 const loadStatus = document.getElementById('model-status');
 const pickerParts = [];
+const mapStereoPointer = (x, y, rect) => (
+  document.body.classList.contains('ar-stereo-mode') && typeof stereoWarp !== 'undefined'
+    ? stereoWarp.screenToEyeRayInput(x, y, rect)
+    : null
+);
 const picker = createPartPicker(camera, renderer.domElement, pickerParts,
-  hit => scan.canPick(hit));
+  hit => scan.canPick(hit), mapStereoPointer);
 let pointerDown = null;
 let pointerDragged = false;
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -1191,7 +1196,7 @@ btnToggleCam.addEventListener('click', async () => {
       // Initialize HandTracker (offline local WASM + CPU fallback for Raspberry Pi)
       if (!handTracker) {
         labelCamera.innerText = 'CAMERA: NẠP AI BÀN TAY...';
-        const { ARHandTracker } = await import('./hands.js?v=6');
+        const { ARHandTracker } = await import('./hands.js?v=7');
         handTracker = new ARHandTracker(videoElement, handCanvas, { embeddedGpu: isEmbeddedGpu });
         await withTimeout(handTracker.initialize(), 20000, 'Hết thời gian nạp mô hình nhận diện tay.');
       }
@@ -2048,6 +2053,7 @@ function clearHoverHighlight() { picker.clear(); }
 
 const partGrab = createPartGrab({
   camera, controls, canvas: renderer.domElement, picker,
+  mapPointer: mapStereoPointer,
   canBegin: () => !scan.running && !view.animating &&
     !robotMeshes.some(mesh => gsap.isTweening(mesh.position)),
   beforeBegin: () => view.freezeOrbit(),
@@ -2066,15 +2072,18 @@ const objectRotation = createObjectRotation({
 });
 
 const projectHandLandmark = landmark => {
-  const point = handTracker?.projectLandmark(landmark) || {
-    x: landmark.x * window.innerWidth, y: landmark.y * window.innerHeight,
-  };
-  const isGlassesPov = document.body.classList.contains('ar-glasses-mode');
   const topOffsetPx = handCanvas ? handCanvas.getBoundingClientRect().top : 0;
-  return {
-    x: isGlassesPov ? point.x : window.innerWidth - point.x,
-    y: point.y + topOffsetPx,
-  };
+  const isStereo = document.body.classList.contains('ar-stereo-mode');
+  const isGlassesPov = document.body.classList.contains('ar-glasses-mode');
+  if (handTracker) {
+    const point = handTracker.projectLandmark(landmark);
+    return {
+      x: (isStereo || isGlassesPov) ? point.x : window.innerWidth - point.x,
+      y: point.y + topOffsetPx,
+    };
+  }
+  const px = isGlassesPov ? landmark.x * window.innerWidth : (1 - landmark.x) * window.innerWidth;
+  return { x: px, y: landmark.y * window.innerHeight + topOffsetPx };
 };
 
 palmMenu = createPalmRadialMenu({

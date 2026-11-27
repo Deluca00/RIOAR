@@ -168,11 +168,15 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
     }
 
     const target = project(hand[8]);
-    const alpha = 1 - Math.exp(-25 * dt);
+    const alpha = 1 - Math.exp(-15 * dt);
     if (!smoothPointer) smoothPointer = { ...target };
     else if (!aim) {
-      smoothPointer.x += (target.x - smoothPointer.x) * alpha;
-      smoothPointer.y += (target.y - smoothPointer.y) * alpha;
+      const stepDx = target.x - smoothPointer.x;
+      const stepDy = target.y - smoothPointer.y;
+      if (Math.hypot(stepDx, stepDy) > 1.5) {
+        smoothPointer.x += stepDx * alpha;
+        smoothPointer.y += stepDy * alpha;
+      }
     }
     const pointedUI = point(smoothPointer, mode === 'PINCH');
     if (mode === 'PINCH') {

@@ -63,6 +63,7 @@ export class ARHandTracker {
     this.isPassthrough = false;
     this.paused = false;
     this.frameId = null;
+    this._smoothState = new Map();
 
     this.isEmbeddedGpu = options.embeddedGpu ?? /aarch64|armv|raspberry/i.test(navigator.userAgent || '');
     this.numHands = options.numHands ?? 2;
@@ -204,6 +205,45 @@ export class ARHandTracker {
     this.paused = Boolean(paused);
   }
 
+  _smoothDetections(detections, now) {
+    if (!detections?.landmarks?.length) {
+      for (const [k, s] of this._smoothState) {
+        if (now - s.at > 600) this._smoothState.delete(k);
+      }
+      return detections;
+    }
+    const isGlasses = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode'));
+    const nextLandmarks = detections.landmarks.map((lm, idx) => {
+      if (!lm || lm.length < 21) return lm;
+      const rawCat = detections.handedness?.[idx]?.[0]?.categoryName;
+      const side = (rawCat === 'Left' || rawCat === 'Right')
+        ? (isGlasses ? rawCat : (rawCat === 'Left' ? 'Right' : 'Left'))
+        : `slot-${idx}`;
+      const palmX = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
+      const palmY = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5;
+      const prev = this._smoothState.get(side);
+      if (!prev || now - prev.at > 550 || Math.hypot(palmX - prev.palmX, palmY - prev.palmY) > 0.18) {
+        const cloned = lm.map(p => ({ x: p.x, y: p.y, z: p.z || 0 }));
+        this._smoothState.set(side, { at: now, palmX, palmY, landmarks: cloned });
+        return cloned;
+      }
+      const dtSec = Math.max(0.012, Math.min((now - prev.at) / 1000, 0.25));
+      const speed = Math.hypot(palmX - prev.palmX, palmY - prev.palmY) / dtSec;
+      const alpha = Math.max(0.32, Math.min(0.88, 0.32 + speed * 0.48));
+      const smoothed = lm.map((p, i) => {
+        const old = prev.landmarks[i];
+        return {
+          x: old.x + (p.x - old.x) * alpha,
+          y: old.y + (p.y - old.y) * alpha,
+          z: (old.z || 0) + ((p.z || 0) - (old.z || 0)) * alpha,
+        };
+      });
+      this._smoothState.set(side, { at: now, palmX, palmY, landmarks: smoothed });
+      return smoothed;
+    });
+    return { ...detections, landmarks: nextLandmarks };
+  }
+
   renderLoop() {
     if (!this.isRunning) return;
 
@@ -218,7 +258,8 @@ export class ARHandTracker {
           this.detectCtx.drawImage(this.video, 0, 0, this.detectCanvas.width, this.detectCanvas.height);
           inputSource = this.detectCanvas;
         }
-        const detections = this.landmarker.detectForVideo(inputSource, now);
+        const rawDetections = this.landmarker.detectForVideo(inputSource, now);
+        const detections = this._smoothDetections(rawDetections, now);
 
         if (this.ctx && this.canvas) {
           this.drawOverlay(detections);
@@ -235,19 +276,97 @@ export class ARHandTracker {
     this.frameId = requestAnimationFrame(() => this.renderLoop());
   }
 
+  getStereoMetrics() {
+    const width = this.canvas.width || window.innerWidth;
+    const height = this.canvas.height || window.innerHeight;
+    const isStereo = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-stereo-mode'));
+    const isGlasses = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode'));
+    if (!isStereo) {
+      return { isStereo: false, isGlasses, width, height, halfW: width, stereoDeltaX: 0 };
+    }
+    const rootStyle = typeof getComputedStyle !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+    const parseVw = (prop, fallback) => {
+      const n = parseFloat(rootStyle?.getPropertyValue(prop) || '');
+      return ((Number.isFinite(n) ? n : fallback) / 100) * width;
+    };
+    const eyeLeftX = parseVw('--ar-eye-left', 29);
+    const eyeRightX = parseVw('--ar-eye-right', 71);
+    const halfW = width / 2;
+    const padX = Math.max(24, halfW * 0.05);
+    const xMin = Math.max(padX, eyeLeftX - halfW * 0.44);
+    const xMax = Math.min(halfW - 18, eyeLeftX + halfW * 0.42);
+    const yPad = Math.max(10, height * 0.03);
+    const yMin = yPad;
+    const yMax = Math.max(yMin + 100, height - yPad);
+    return {
+      isStereo: true,
+      isGlasses,
+      width,
+      height,
+      halfW,
+      eyeLeftX,
+      eyeRightX,
+      stereoDeltaX: eyeRightX - eyeLeftX,
+      xMin,
+      xMax,
+      yMin,
+      yMax,
+    };
+  }
+
   projectLandmark(point) {
     const width = this.canvas.width;
     const height = this.canvas.height;
+    const metrics = this.getStereoMetrics();
+    if (metrics.isStereo) {
+      // Map physical camera hand zone [0.10..0.90] x [0.12..0.88] across the full
+      // interactive Left-Eye workspace so both hands remain comfortably inside FOV
+      // and can reach every radial sector, panel handle, modal, and 3D robot joint.
+      const nx = metrics.isGlasses ? point.x : 1 - point.x;
+      const ux = Math.max(-0.08, Math.min(1.08, (nx - 0.10) / 0.80));
+      const uy = Math.max(-0.08, Math.min(1.08, (point.y - 0.12) / 0.76));
+      return {
+        x: Math.max(12, Math.min(metrics.halfW - 10, metrics.xMin + ux * (metrics.xMax - metrics.xMin))),
+        y: Math.max(6, Math.min(height - 6, metrics.yMin + uy * (metrics.yMax - metrics.yMin))),
+      };
+    }
     const videoWidth = this.video.videoWidth || width;
     const videoHeight = this.video.videoHeight || height;
-    const isGlasses = typeof document !== 'undefined' && document.body?.classList.contains('ar-glasses-mode');
-    // Use contain-fit (min) in glasses mode so wide 1707x499 canvas doesn't zoom hand 2.67x
-    const baseScale = isGlasses
+    const baseScale = metrics.isGlasses
       ? Math.min(width / videoWidth, height / videoHeight) * 0.82
       : Math.max(width / videoWidth, height / videoHeight);
     return {
       x: (width - videoWidth * baseScale) / 2 + point.x * videoWidth * baseScale,
       y: (height - videoHeight * baseScale) / 2 + point.y * videoHeight * baseScale,
+    };
+  }
+
+  unprojectScreenPoint(sx, sy, topOffsetPx = 0) {
+    const metrics = this.getStereoMetrics();
+    const ry = sy - topOffsetPx;
+    if (metrics.isStereo) {
+      const lx = sx > metrics.halfW ? sx - metrics.stereoDeltaX : sx;
+      const ux = (lx - metrics.xMin) / Math.max(1, metrics.xMax - metrics.xMin);
+      const uy = (ry - metrics.yMin) / Math.max(1, metrics.yMax - metrics.yMin);
+      const nx = 0.10 + ux * 0.80;
+      return {
+        x: metrics.isGlasses ? nx : 1 - nx,
+        y: 0.12 + uy * 0.76,
+        z: 0,
+      };
+    }
+    const width = metrics.width;
+    const height = metrics.height;
+    const videoWidth = this.video.videoWidth || width;
+    const videoHeight = this.video.videoHeight || height;
+    const baseScale = metrics.isGlasses
+      ? Math.min(width / videoWidth, height / videoHeight) * 0.82
+      : Math.max(width / videoWidth, height / videoHeight);
+    const px = metrics.isGlasses ? sx : width - sx;
+    return {
+      x: (px - (width - videoWidth * baseScale) / 2) / (videoWidth * baseScale),
+      y: (ry - (height - videoHeight * baseScale) / 2) / (videoHeight * baseScale),
+      z: 0,
     };
   }
 
@@ -270,211 +389,236 @@ export class ARHandTracker {
 
     const nowSec = (typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.001;
     const isEmb = this.isEmbeddedGpu;
-    const isGlasses = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode'));
+    const metrics = this.getStereoMetrics();
+    const isGlasses = metrics.isGlasses;
 
-    ctx.save();
-    ctx.shadowBlur = 0;
+    const renderEyeHands = offsetX => {
+      ctx.save();
+      ctx.shadowBlur = 0;
 
-    detections.landmarks.forEach((landmarks, handIndex) => {
-      if (!landmarks || landmarks.length < 21) return;
-      const pts = landmarks.map(p => this.projectLandmark(p));
-      const palmLen = Math.max(Math.hypot(pts[9].x - pts[0].x, pts[9].y - pts[0].y), 18);
-      const palmCenter = {
-        x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
-        y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
-      };
-      const rawCat = detections.handedness?.[handIndex]?.[0]?.categoryName;
-      const isRightHand = (rawCat === 'Left' || rawCat === 'Right')
-        ? (isGlasses ? rawCat === 'Right' : rawCat === 'Left')
-        : handIndex === 1;
-      const pal = HAND_PALETTES[isRightHand ? 1 : 0];
+      detections.landmarks.forEach((landmarks, handIndex) => {
+        if (!landmarks || landmarks.length < 21) return;
+        const pts = landmarks.map(p => {
+          const proj = this.projectLandmark(p);
+          return { x: proj.x + offsetX, y: proj.y };
+        });
+        const palmLen = Math.max(Math.hypot(pts[9].x - pts[0].x, pts[9].y - pts[0].y), 18);
+        const palmCenter = {
+          x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
+          y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
+        };
+        const rawCat = detections.handedness?.[handIndex]?.[0]?.categoryName;
+        const isRightHand = (rawCat === 'Left' || rawCat === 'Right')
+          ? (isGlasses ? rawCat === 'Right' : rawCat === 'Left')
+          : handIndex === 1;
+        const pal = HAND_PALETTES[isRightHand ? 1 : 0];
 
-      // 1. Translucent Holographic Palm Mesh
-      ctx.beginPath();
-      PALM_POLY.forEach((idx, i) => {
-        if (i === 0) ctx.moveTo(pts[idx].x, pts[idx].y);
-        else ctx.lineTo(pts[idx].x, pts[idx].y);
-      });
-      ctx.closePath();
-      ctx.fillStyle = pal.meshFill;
-      ctx.fill();
-
-      ctx.beginPath();
-      PALM_MESH_LINES.forEach(([i, j]) => {
-        ctx.moveTo(pts[i].x, pts[i].y);
-        ctx.lineTo(pts[j].x, pts[j].y);
-      });
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = pal.meshStroke;
-      ctx.stroke();
-
-      // 2. Triton-Style Chamfered Tech Wrist Cuff
-      const ax = (pts[9].x - pts[0].x) / palmLen;
-      const ay = (pts[9].y - pts[0].y) / palmLen;
-      const px = -ay;
-      const py = ax;
-      const hw = Math.max(12, palmLen * 0.42);
-      const bd = Math.max(7, palmLen * 0.24);
-      const bv = hw * 0.22;
-      const fd = palmLen * 0.06;
-      const wristPt = (u, v) => ({
-        x: pts[0].x + ax * u + px * v,
-        y: pts[0].y + ay * u + py * v,
-      });
-      const cuff = [
-        wristPt(fd, -hw),
-        wristPt(-(bd - bv), -hw),
-        wristPt(-bd, -(hw - bv)),
-        wristPt(-bd, hw - bv),
-        wristPt(-(bd - bv), hw),
-        wristPt(fd, hw),
-      ];
-      const traceCuff = () => {
+        // 1. Translucent Holographic Palm Mesh
         ctx.beginPath();
-        cuff.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      };
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      traceCuff();
-      ctx.lineWidth = isEmb ? 4.2 : 5.2;
-      ctx.strokeStyle = pal.aura;
-      ctx.stroke();
-      traceCuff();
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = pal.accent;
-      ctx.stroke();
+        PALM_POLY.forEach((idx, i) => {
+          if (i === 0) ctx.moveTo(pts[idx].x, pts[idx].y);
+          else ctx.lineTo(pts[idx].x, pts[idx].y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = pal.meshFill;
+        ctx.fill();
 
-      // Wrist tick end-caps
-      const capIn = hw * 0.22;
-      const lCap = wristPt(fd, -hw + capIn);
-      const rCap = wristPt(fd, hw - capIn);
-      ctx.beginPath();
-      ctx.moveTo(cuff[0].x, cuff[0].y);
-      ctx.lineTo(lCap.x, lCap.y);
-      ctx.moveTo(cuff[5].x, cuff[5].y);
-      ctx.lineTo(rCap.x, rCap.y);
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = pal.core;
-      ctx.stroke();
-
-      // 3. Palm Core HUD Reticle
-      const coreR = Math.max(7, Math.min(16, palmLen * 0.16));
-      const spin = nowSec * 0.9 + handIndex * 1.4;
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = pal.accent;
-      for (const offset of [0, Math.PI]) {
         ctx.beginPath();
-        ctx.arc(palmCenter.x, palmCenter.y, coreR, spin + offset, spin + offset + 1.15);
+        PALM_MESH_LINES.forEach(([i, j]) => {
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+        });
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = pal.meshStroke;
         ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(palmCenter.x, palmCenter.y, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = pal.core;
-      ctx.fill();
 
-      // 4. Tapered Dual-Pass Neon Finger Capsules
-      ctx.lineCap = 'round';
-      for (const chain of FINGER_CHAINS) {
-        for (let s = 0; s < chain.length - 1; s++) {
-          const p1 = pts[chain[s]];
-          const p2 = pts[chain[s + 1]];
-          const t = s / (chain.length - 2);
+        // 2. Triton-Style Chamfered Tech Wrist Cuff
+        const ax = (pts[9].x - pts[0].x) / palmLen;
+        const ay = (pts[9].y - pts[0].y) / palmLen;
+        const px = -ay;
+        const py = ax;
+        const hw = Math.max(12, palmLen * 0.42);
+        const bd = Math.max(7, palmLen * 0.24);
+        const bv = hw * 0.22;
+        const fd = palmLen * 0.06;
+        const wristPt = (u, v) => ({
+          x: pts[0].x + ax * u + px * v,
+          y: pts[0].y + ay * u + py * v,
+        });
+        const cuff = [
+          wristPt(fd, -hw),
+          wristPt(-(bd - bv), -hw),
+          wristPt(-bd, -(hw - bv)),
+          wristPt(-bd, hw - bv),
+          wristPt(-(bd - bv), hw),
+          wristPt(fd, hw),
+        ];
+        const traceCuff = () => {
           ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.lineWidth = (isEmb ? 5.5 : 6.5) - t * (isEmb ? 2.5 : 3.0);
-          ctx.strokeStyle = pal.aura;
-          ctx.stroke();
+          cuff.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        };
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        traceCuff();
+        ctx.lineWidth = isEmb ? 4.2 : 5.2;
+        ctx.strokeStyle = pal.aura;
+        ctx.stroke();
+        traceCuff();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = pal.accent;
+        ctx.stroke();
 
+        // Wrist tick end-caps
+        const capIn = hw * 0.22;
+        const lCap = wristPt(fd, -hw + capIn);
+        const rCap = wristPt(fd, hw - capIn);
+        ctx.beginPath();
+        ctx.moveTo(cuff[0].x, cuff[0].y);
+        ctx.lineTo(lCap.x, lCap.y);
+        ctx.moveTo(cuff[5].x, cuff[5].y);
+        ctx.lineTo(rCap.x, rCap.y);
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = pal.core;
+        ctx.stroke();
+
+        // 3. Palm Core HUD Reticle
+        const coreR = Math.max(7, Math.min(16, palmLen * 0.16));
+        const spin = nowSec * 0.9 + handIndex * 1.4;
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = pal.accent;
+        for (const offset of [0, Math.PI]) {
           ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.lineWidth = 2.0 - t * 0.8;
-          ctx.strokeStyle = pal.core;
+          ctx.arc(palmCenter.x, palmCenter.y, coreR, spin + offset, spin + offset + 1.15);
           ctx.stroke();
         }
-      }
-
-      // 5. Minimalist Joint Micro-Diamonds & Fingertip Halo Rings
-      const dSize = isEmb ? 2.2 : 2.6;
-      ctx.fillStyle = pal.core;
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 1;
-      for (const idx of MID_JOINTS) {
-        const p = pts[idx];
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y - dSize);
-        ctx.lineTo(p.x + dSize, p.y);
-        ctx.lineTo(p.x, p.y + dSize);
-        ctx.lineTo(p.x - dSize, p.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      const haloR = isEmb ? 4.4 : 5.2;
-      for (const idx of TIP_INDICES) {
-        const p = pts[idx];
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
-        ctx.lineWidth = 1.3;
-        ctx.strokeStyle = pal.ring;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+        ctx.arc(palmCenter.x, palmCenter.y, 2.2, 0, Math.PI * 2);
         ctx.fillStyle = pal.core;
         ctx.fill();
-      }
 
-      // 6. Pinch Energy Tether & Secondary Pointer Aiming Reticle
-      const thumbTip = pts[4];
-      const indexTip = pts[8];
-      const pinchRatio = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y) / palmLen;
-      const pinchActive = pinchRatio < 0.34;
-      if (pinchRatio < 0.65) {
-        const tetherColor = pinchActive ? 'rgba(92, 255, 200, 0.95)' : pal.accent;
-        const tetherAura = pinchActive ? 'rgba(92, 255, 200, 0.30)' : pal.aura;
-        ctx.beginPath();
-        ctx.moveTo(thumbTip.x, thumbTip.y);
-        ctx.lineTo(indexTip.x, indexTip.y);
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = tetherAura;
-        ctx.stroke();
+        // 4. Tapered Dual-Pass Neon Finger Capsules
+        ctx.lineCap = 'round';
+        for (const chain of FINGER_CHAINS) {
+          for (let s = 0; s < chain.length - 1; s++) {
+            const p1 = pts[chain[s]];
+            const p2 = pts[chain[s + 1]];
+            const t = s / (chain.length - 2);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineWidth = (isEmb ? 5.5 : 6.5) - t * (isEmb ? 2.5 : 3.0);
+            ctx.strokeStyle = pal.aura;
+            ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(thumbTip.x, thumbTip.y);
-        ctx.lineTo(indexTip.x, indexTip.y);
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = tetherColor;
-        ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.lineWidth = 2.0 - t * 0.8;
+            ctx.strokeStyle = pal.core;
+            ctx.stroke();
+          }
+        }
 
-        const mx = (thumbTip.x + indexTip.x) / 2;
-        const my = (thumbTip.y + indexTip.y) / 2;
-        ctx.beginPath();
-        ctx.arc(mx, my, pinchActive ? 4.5 : 2.8, 0, Math.PI * 2);
-        ctx.strokeStyle = tetherColor;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-      }
-
-      if (isRightHand) {
-        const proximity = Math.max(0, Math.min(1, (pinchRatio - 0.34) / 0.51));
-        const aimR = (isEmb ? 7.5 : 8.5) + proximity * 7.0;
-        const aimSpin = -nowSec * 1.6;
-        ctx.lineWidth = 1.9;
-        ctx.strokeStyle = pinchActive ? 'rgba(92, 255, 200, 0.96)' : pal.ring;
-        const arcSpan = (70 * Math.PI) / 180;
-        const step = (120 * Math.PI) / 180;
-        for (let k = 0; k < 3; k++) {
-          const a0 = aimSpin + k * step;
+        // 5. Minimalist Joint Micro-Diamonds & Fingertip Halo Rings
+        const dSize = isEmb ? 2.2 : 2.6;
+        ctx.fillStyle = pal.core;
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 1;
+        for (const idx of MID_JOINTS) {
+          const p = pts[idx];
           ctx.beginPath();
-          ctx.arc(indexTip.x, indexTip.y, aimR, a0, a0 + arcSpan);
+          ctx.moveTo(p.x, p.y - dSize);
+          ctx.lineTo(p.x + dSize, p.y);
+          ctx.lineTo(p.x, p.y + dSize);
+          ctx.lineTo(p.x - dSize, p.y);
+          ctx.closePath();
+          ctx.fill();
           ctx.stroke();
         }
-      }
-    });
 
-    ctx.restore();
+        const haloR = isEmb ? 4.4 : 5.2;
+        for (const idx of TIP_INDICES) {
+          const p = pts[idx];
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = pal.ring;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+          ctx.fillStyle = pal.core;
+          ctx.fill();
+        }
+
+        // 6. Pinch Energy Tether & Secondary Pointer Aiming Reticle
+        const thumbTip = pts[4];
+        const indexTip = pts[8];
+        const pinchRatio = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y) / palmLen;
+        const pinchActive = pinchRatio < 0.34;
+        if (pinchRatio < 0.65) {
+          const tetherColor = pinchActive ? 'rgba(92, 255, 200, 0.95)' : pal.accent;
+          const tetherAura = pinchActive ? 'rgba(92, 255, 200, 0.30)' : pal.aura;
+          ctx.beginPath();
+          ctx.moveTo(thumbTip.x, thumbTip.y);
+          ctx.lineTo(indexTip.x, indexTip.y);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = tetherAura;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(thumbTip.x, thumbTip.y);
+          ctx.lineTo(indexTip.x, indexTip.y);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = tetherColor;
+          ctx.stroke();
+
+          const mx = (thumbTip.x + indexTip.x) / 2;
+          const my = (thumbTip.y + indexTip.y) / 2;
+          ctx.beginPath();
+          ctx.arc(mx, my, pinchActive ? 4.5 : 2.8, 0, Math.PI * 2);
+          ctx.strokeStyle = tetherColor;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+
+        if (isRightHand) {
+          const proximity = Math.max(0, Math.min(1, (pinchRatio - 0.34) / 0.51));
+          const aimR = (isEmb ? 7.5 : 8.5) + proximity * 7.0;
+          const aimSpin = -nowSec * 1.6;
+          ctx.lineWidth = 1.9;
+          ctx.strokeStyle = pinchActive ? 'rgba(92, 255, 200, 0.96)' : pal.ring;
+          const arcSpan = (70 * Math.PI) / 180;
+          const step = (120 * Math.PI) / 180;
+          for (let k = 0; k < 3; k++) {
+            const a0 = aimSpin + k * step;
+            ctx.beginPath();
+            ctx.arc(indexTip.x, indexTip.y, aimR, a0, a0 + arcSpan);
+            ctx.stroke();
+          }
+        }
+      });
+
+      ctx.restore();
+    };
+
+    if (metrics.isStereo) {
+      // Clip and render fused stereo hands symmetrically into both eye cells
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, metrics.halfW, h);
+      ctx.clip();
+      renderEyeHands(0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(metrics.halfW, 0, w - metrics.halfW, h);
+      ctx.clip();
+      renderEyeHands(metrics.stereoDeltaX);
+      ctx.restore();
+    } else {
+      renderEyeHands(0);
+    }
   }
 }

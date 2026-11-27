@@ -370,28 +370,38 @@ export async function testPalmMenu(page) {
     `Eyes must stay below top offset (${openSnap.topPx}): got L=${openSnap.snap.leftRect.top}, R=${openSnap.snap.rightRect.top}`,
   );
 
-  // 3. Aim at Ring 1 `tools` (+60 deg, r=83) and pinch -> swaps same compact ring to Level 2.
+  // 3. Aim at Ring 1 `tools` (+60 deg, r=83) relative to layout.centerLeft -> swaps to Level 2 without dwelling new sector.
   const toolsSnap = await page.evaluate(() => {
     const t = window.__palmTest;
     const anchor = { cx: 400, cy: 700 };
-    const scale = window.app.palmMenu.getStateSnapshot().layout.scale;
+    const snap0 = window.app.palmMenu.getStateSnapshot();
+    const scale = snap0.layout.scale;
+    const c = snap0.layout.centerLeft;
     const rad = (60 * Math.PI) / 180;
     const tipTarget = {
-      x: anchor.cx + 83 * scale * Math.cos(rad),
-      y: anchor.cy + 83 * scale * Math.sin(rad),
+      x: c.x + 83 * scale * Math.cos(rad),
+      y: c.y + 83 * scale * Math.sin(rad),
     };
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
     const ptrHover = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: false, tipTarget });
-    const ptrPinch = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: true, tipTarget });
     t.sendHands([leftHand, ptrHover], 3550, ['Left', 'Right']);
-    t.sendHands([leftHand, ptrPinch], 3600, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 3850, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 4080, ['Left', 'Right']);
+    const afterDwellTools = window.app.palmMenu.getStateSnapshot().submenuOpen;
+    // Keep finger motionless at the exact same spot for 900ms -> must NOT auto-dwell/bounce Level 2 sector!
+    t.sendHands([leftHand, ptrHover], 4550, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 5000, ['Left', 'Right']);
     return {
+      afterDwellTools,
       snap: window.app.palmMenu.getStateSnapshot(),
+      guideHidden: Boolean(document.getElementById('guide-modal')?.hidden),
       hasDockToggle: Boolean(document.querySelector('.palm-sector[data-action="dock-toggle"]')),
       hasBack: Boolean(document.querySelector('.palm-sector[data-action="back"]')),
     };
   });
-  assert.equal(toolsSnap.snap.submenuOpen, true, 'Pinching tools must swap into Level 2');
+  assert.equal(toolsSnap.afterDwellTools, true, 'Dwelling tools must swap into Level 2');
+  assert.equal(toolsSnap.snap.submenuOpen, true, 'Keeping finger stationary must NOT bounce back or trigger Level 2 item');
+  assert.equal(toolsSnap.guideHidden, true, 'Stationary finger after tools dwell must NOT dwell-click Level 2 guide');
   assert.equal(toolsSnap.hasDockToggle, false, 'dock-toggle must not exist in stereo paged menu');
   assert.equal(toolsSnap.hasBack, true, 'Level 2 must expose back wedge');
   assert(
@@ -403,44 +413,46 @@ export async function testPalmMenu(page) {
     'Paged Level 2 must stay within stereo eye bounds',
   );
 
-  // 4. Left Fist at Level 2 steps back to Level 1 (staying open until opened again); `back` wedge also steps back.
+  // 4. Left Fist at Level 2 steps back to Level 1 (staying open until opened again); `back` wedge (-68.3 deg) also steps back.
   const fistBackRes = await page.evaluate(() => {
     const t = window.__palmTest;
     const anchor = { cx: 400, cy: 700 };
     const leftFist = t.makeHand({ ...anchor, palmUp: true, open: false, pinching: false });
-    t.sendHands([leftFist], 3900, ['Left']);
-    t.sendHands([leftFist], 4120, ['Left']);
+    t.sendHands([leftFist], 5150, ['Left']);
+    t.sendHands([leftFist], 5380, ['Left']);
     const afterFist = {
       open: window.app.palmMenu.isOpen(),
       submenu: window.app.palmMenu.getStateSnapshot().submenuOpen,
     };
     // Holding fist slightly longer must not immediately close Level 1 while latched
-    t.sendHands([leftFist], 4380, ['Left']);
+    t.sendHands([leftFist], 5640, ['Left']);
     const stillOpenWhileHeld = window.app.palmMenu.isOpen();
     // Opening hand back releases latch and stays on Level 1
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
-    t.sendHands([leftHand], 4500, ['Left']);
+    t.sendHands([leftHand], 5800, ['Left']);
     const afterReopenHand = {
       open: window.app.palmMenu.isOpen(),
       submenu: window.app.palmMenu.getStateSnapshot().submenuOpen,
     };
 
-    // Re-open Level 2 (`tools`), then pinch `back` (+68.3 deg, r=83) -> returns to Level 1
-    const scale = window.app.palmMenu.getStateSnapshot().layout.scale;
+    // Re-open Level 2 (`tools`), then pinch `back` (-68.3 deg, r=83) -> returns to Level 1
+    const snap1 = window.app.palmMenu.getStateSnapshot();
+    const scale = snap1.layout.scale;
+    const c = snap1.layout.centerLeft;
     const radTools = (60 * Math.PI) / 180;
-    const toolsPt = { x: anchor.cx + 83 * scale * Math.cos(radTools), y: anchor.cy + 83 * scale * Math.sin(radTools) };
+    const toolsPt = { x: c.x + 83 * scale * Math.cos(radTools), y: c.y + 83 * scale * Math.sin(radTools) };
     const hoverT = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: false, tipTarget: toolsPt });
     const pinchT = t.makeHand({ cx: 600, cy: 780, palmUp: false, open: false, pinching: true, tipTarget: toolsPt });
-    t.sendHands([leftHand, hoverT], 5200, ['Left', 'Right']);
-    t.sendHands([leftHand, pinchT], 5250, ['Left', 'Right']);
+    t.sendHands([leftHand, hoverT], 6500, ['Left', 'Right']);
+    t.sendHands([leftHand, pinchT], 6550, ['Left', 'Right']);
     const reopenedL2 = window.app.palmMenu.getStateSnapshot().submenuOpen;
 
-    const radBack = (68.3 * Math.PI) / 180;
-    const backPt = { x: anchor.cx + 83 * scale * Math.cos(radBack), y: anchor.cy + 83 * scale * Math.sin(radBack) };
-    const hoverB = t.makeHand({ cx: 600, cy: 800, palmUp: false, open: false, pinching: false, tipTarget: backPt });
-    const pinchB = t.makeHand({ cx: 600, cy: 800, palmUp: false, open: false, pinching: true, tipTarget: backPt });
-    t.sendHands([leftHand, hoverB], 5950, ['Left', 'Right']);
-    t.sendHands([leftHand, pinchB], 6000, ['Left', 'Right']);
+    const radBack = (-68.3 * Math.PI) / 180;
+    const backPt = { x: c.x + 83 * scale * Math.cos(radBack), y: c.y + 83 * scale * Math.sin(radBack) };
+    const hoverB = t.makeHand({ cx: 600, cy: 640, palmUp: false, open: false, pinching: false, tipTarget: backPt });
+    const pinchB = t.makeHand({ cx: 600, cy: 640, palmUp: false, open: false, pinching: true, tipTarget: backPt });
+    t.sendHands([leftHand, hoverB], 7250, ['Left', 'Right']);
+    t.sendHands([leftHand, pinchB], 7300, ['Left', 'Right']);
     const afterBackWedge = window.app.palmMenu.getStateSnapshot().submenuOpen;
 
     return { afterFist, stillOpenWhileHeld, afterReopenHand, reopenedL2, afterBackWedge };
@@ -452,42 +464,53 @@ export async function testPalmMenu(page) {
   assert.equal(fistBackRes.reopenedL2, true, 'tools must open Level 2 again');
   assert.equal(fistBackRes.afterBackWedge, false, 'Pinching back wedge must return to Level 1');
 
-  // 5. Aim at Level 1 `explode` (-60 deg, r=83) and pinch -> toggles explodedView.isExploded, and verify classic dock stays hidden.
+  // 5. Dwell Level 1 `explode` (-60 deg, r=83) -> toggles once and stays steady (no continuous re-toggle!).
   const explodeRes = await page.evaluate(() => {
     const t = window.__palmTest;
     const anchor = { cx: 400, cy: 700 };
-    const scale = window.app.palmMenu.getStateSnapshot().layout.scale;
+    const snap = window.app.palmMenu.getStateSnapshot();
+    const scale = snap.layout.scale;
+    const c = snap.layout.centerLeft;
     const rad = (-60 * Math.PI) / 180;
     const tipTarget = {
-      x: anchor.cx + 83 * scale * Math.cos(rad),
-      y: anchor.cy + 83 * scale * Math.sin(rad),
+      x: c.x + 83 * scale * Math.cos(rad),
+      y: c.y + 83 * scale * Math.sin(rad),
     };
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
+    const ptrNeutral = t.makeHand({ cx: 640, cy: 740, palmUp: false, open: false, pinching: false, tipTarget: { x: c.x + 150, y: c.y } });
     const ptrHover = t.makeHand({ cx: 600, cy: 700, palmUp: false, open: false, pinching: false, tipTarget });
-    const ptrPinch = t.makeHand({ cx: 600, cy: 700, palmUp: false, open: false, pinching: true, tipTarget });
-    t.sendHands([leftHand, ptrHover], 6700, ['Left', 'Right']);
-    t.sendHands([leftHand, ptrPinch], 6750, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrNeutral], 7900, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 8000, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 8300, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 8550, ['Left', 'Right']);
+    const explodedFirst = window.app.explodedView.isExploded;
+    // Hold stationary another 1.1s -> must NOT re-toggle!
+    t.sendHands([leftHand, ptrHover], 9100, ['Left', 'Right']);
+    t.sendHands([leftHand, ptrHover], 9650, ['Left', 'Right']);
+    const explodedAfterHold = window.app.explodedView.isExploded;
     const dock = document.querySelector('.action-buttons');
     return {
-      isExploded: window.app.explodedView.isExploded,
+      explodedFirst,
+      explodedAfterHold,
       dockDisplay: dock ? getComputedStyle(dock).display : null,
     };
   });
-  assert.equal(explodeRes.isExploded, true, 'Pinching explode sector must toggle explodedView.isExploded');
+  assert.equal(explodeRes.explodedFirst, true, 'Dwelling explode sector must toggle explodedView.isExploded');
+  assert.equal(explodeRes.explodedAfterHold, true, 'Holding finger after dwell-click must NOT bounce-toggle explodedView');
   assert.equal(explodeRes.dockDisplay, 'none', 'Classic .action-buttons dock must stay permanently hidden in stereo mode');
 
-  // 6. Rotate/turn left palm down (score < 0) >= 240ms -> closes menu cleanly.
+  // 6. Rotate/turn left palm down (score < 0) >= 320ms -> closes menu cleanly.
   const closeRes = await page.evaluate(() => {
     const t = window.__palmTest;
     const palmDown = t.makeHand({ cx: 400, cy: 700, palmUp: false, open: true });
-    t.sendHands([palmDown], 7100, ['Left']);
-    t.sendHands([palmDown], 7400, ['Left']);
+    t.sendHands([palmDown], 9800, ['Left']);
+    t.sendHands([palmDown], 10160, ['Left']);
     return {
       isOpen: window.app.palmMenu.isOpen(),
       layerHidden: document.getElementById('palm-radial-layer')?.hidden,
     };
   });
-  assert.equal(closeRes.isOpen, false, 'Turning palm down >= 240ms must close palmMenu');
+  assert.equal(closeRes.isOpen, false, 'Turning palm down >= 320ms must close palmMenu');
   assert.equal(closeRes.layerHidden, true, '#palm-radial-layer must be hidden after close');
 
   // 7. Pin & Drag Menu Hub + Flip-Left-Hand to Close even while pinned.
@@ -497,18 +520,19 @@ export async function testPalmMenu(page) {
     const leftHand = t.makeHand({ ...anchor, palmUp: true, open: true });
     const rightIdle = t.makeHand({ cx: 650, cy: 760, palmUp: false, open: false, tipTarget: { x: 640, y: 740 } });
 
-    t.sendHands([], 7500, []);
-    t.sendHands([leftHand, rightIdle], 7600, ['Left', 'Right']);
-    t.sendHands([leftHand, rightIdle], 7770, ['Left', 'Right']);
-    t.sendHands([leftHand, rightIdle], 7940, ['Left', 'Right']);
+    t.sendHands([], 10300, []);
+    t.sendHands([leftHand, rightIdle], 10400, ['Left', 'Right']);
+    t.sendHands([leftHand, rightIdle], 10570, ['Left', 'Right']);
+    t.sendHands([leftHand, rightIdle], 10740, ['Left', 'Right']);
     const reopened = window.app.palmMenu.isOpen();
 
-    // Pinch-tap hub to pin menu
-    const hubHover = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: false, tipTarget: { x: anchor.cx, y: anchor.cy } });
-    const hubPinch = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: true, tipTarget: { x: anchor.cx, y: anchor.cy } });
-    t.sendHands([leftHand, hubHover], 8650, ['Left', 'Right']);
-    t.sendHands([leftHand, hubPinch], 8700, ['Left', 'Right']);
-    t.sendHands([leftHand, hubHover], 8790, ['Left', 'Right']);
+    // Pinch-tap hub at layout.centerLeft to pin menu
+    const cHub = window.app.palmMenu.getStateSnapshot().layout.centerLeft;
+    const hubHover = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: false, tipTarget: cHub });
+    const hubPinch = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: true, tipTarget: cHub });
+    t.sendHands([leftHand, hubHover], 11450, ['Left', 'Right']);
+    t.sendHands([leftHand, hubPinch], 11500, ['Left', 'Right']);
+    t.sendHands([leftHand, hubHover], 11590, ['Left', 'Right']);
     const pinnedOk = window.app.palmMenu.isPinned();
 
     // Now pinned: aim at layout.centerLeft, pinch-start, drag (+70, -35), release -> stays pinned at shifted position
@@ -518,17 +542,17 @@ export async function testPalmMenu(page) {
     const dragStart = t.makeHand({ cx: 600, cy: 720, palmUp: false, open: false, pinching: true, tipTarget: { x: cBefore.x, y: cBefore.y } });
     const dragMid = t.makeHand({ cx: 650, cy: 690, palmUp: false, open: false, pinching: true, tipTarget: { x: cBefore.x + 70, y: cBefore.y - 35 } });
     const dragEnd = t.makeHand({ cx: 650, cy: 690, palmUp: false, open: false, pinching: false, tipTarget: { x: cBefore.x + 70, y: cBefore.y - 35 } });
-    t.sendHands([leftHand, dragHover], 9450, ['Left', 'Right']);
-    t.sendHands([leftHand, dragStart], 9500, ['Left', 'Right']);
-    t.sendHands([leftHand, dragMid], 9580, ['Left', 'Right']);
-    t.sendHands([leftHand, dragEnd], 9650, ['Left', 'Right']);
+    t.sendHands([leftHand, dragHover], 12250, ['Left', 'Right']);
+    t.sendHands([leftHand, dragStart], 12300, ['Left', 'Right']);
+    t.sendHands([leftHand, dragMid], 12380, ['Left', 'Right']);
+    t.sendHands([leftHand, dragEnd], 12450, ['Left', 'Right']);
     const snapAfter = window.app.palmMenu.getStateSnapshot();
     const pinnedAfterDrag = window.app.palmMenu.isPinned();
 
     // Rotate/flip Left hand palm-down while pinned -> closes cleanly
     const leftFlip = t.makeHand({ ...anchor, palmUp: false, open: true, pinching: false });
-    t.sendHands([leftFlip], 9750, ['Left']);
-    t.sendHands([leftFlip], 10050, ['Left']);
+    t.sendHands([leftFlip], 12550, ['Left']);
+    t.sendHands([leftFlip], 12920, ['Left']);
     const openAfterFlip = window.app.palmMenu.isOpen();
 
     return {
@@ -548,7 +572,7 @@ export async function testPalmMenu(page) {
   assert(tritonUxRes.dxMoved > 20, `Dragged hub must shift right (>20px), got ${tritonUxRes.dxMoved}`);
   assert(tritonUxRes.dyMoved < -10, `Dragged hub must shift up (<-10px), got ${tritonUxRes.dyMoved}`);
   assert(tritonUxRes.rightBoundLeftEye < 1707 / 2 && tritonUxRes.leftBoundRightEye > 1707 / 2, 'Dragged menu must stay inside stereo eye bounds');
-  assert.equal(tritonUxRes.openAfterFlip, false, 'Turning Left palm down >= 240ms must close even pinned menu');
+  assert.equal(tritonUxRes.openAfterFlip, false, 'Turning Left palm down >= 320ms must close even pinned menu');
 
   console.log('PASS Browser E2E: stereo paged palm launcher swaps Level 1 <-> Level 2 in place, fist steps back, palm-flip closes, drags hub, and permanently hides classic dock.');
 }

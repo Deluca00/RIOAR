@@ -8,7 +8,6 @@ import {
   handScale,
   getOpenness,
   isPinching,
-  getHandOrientation,
 } from './gestures.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -31,12 +30,12 @@ const INSPECT_ITEMS = [
 ];
 
 const SUB_ITEMS = [
+  { id: 'back', icon: '←', label: 'QUAY LẠI' },
   { id: 'scan', icon: '⌁', label: 'AI SCAN' },
   { id: 'optics', icon: '🔭', label: 'QUANG HỌC' },
   { id: 'grid', icon: '⊞', label: 'LƯỚI' },
   { id: 'voice', icon: '🎙', label: 'GIỌNG NÓI' },
   { id: 'guide', icon: '✋', label: 'HƯỚNG DẪN' },
-  { id: 'back', icon: '←', label: 'QUAY LẠI' },
 ];
 
 const RING1_IN = 52;
@@ -51,9 +50,9 @@ const RING2_GAP = 2.0;
 
 const HUB_RADIUS = 44;
 const OPEN_HOLD_MS = 280;
-const CLOSE_GRACE_MS = 450;
-const FLIP_CLOSE_MS = 240;
-const DWELL_MS = 450;
+const CLOSE_GRACE_MS = 750;
+const FLIP_CLOSE_MS = 320;
+const DWELL_MS = 480;
 const CLICK_COOLDOWN_MS = 650;
 const MAX_PALM_OPEN_SPEED = 320;
 const MIN_HANDEDNESS_SCORE = 0.55;
@@ -264,6 +263,7 @@ export function createPalmRadialMenu({
   let dwellProgress = 0;
   let dwellTargetId = null;
   let dwellStart = 0;
+  let dwellConsumed = false;
   let openCandidateSince = 0;
   let lostAt = 0;
   let lastClickAt = 0;
@@ -540,10 +540,12 @@ export function createPalmRadialMenu({
     onClickAudio?.();
     if (id === 'tools' || id === 'back') {
       submenuOpen = id === 'tools';
-      hoveredId = null;
-      dwellTargetId = null;
+      const underPointer = pointerRel ? hitTestPolar(pointerRel.x, pointerRel.y, state) : null;
+      hoveredId = underPointer;
+      dwellTargetId = underPointer;
       dwellStart = 0;
       dwellProgress = 0;
+      dwellConsumed = Boolean(underPointer);
       if (id === 'back') onStatus?.('ĐÃ LÙI VỀ TẦNG 1');
       renderVisuals();
       return true;
@@ -576,6 +578,7 @@ export function createPalmRadialMenu({
     if (hoveredId !== nextId) {
       hoveredId = nextId;
       dwellTargetId = nextId;
+      dwellConsumed = false;
       dwellStart = nextId ? now : 0;
       dwellProgress = 0;
       if (nextId) onHoverAudio?.();
@@ -588,6 +591,7 @@ export function createPalmRadialMenu({
     fistSince = 0;
     fistLatched = false;
     flipCloseSince = 0;
+    dwellConsumed = false;
     hubPinchStart = null;
     pointerPinchRatio = 1;
     smoothedAnchor = palmPt ? { ...palmPt } : null;
@@ -606,6 +610,7 @@ export function createPalmRadialMenu({
     hoveredId = null;
     dwellTargetId = null;
     dwellProgress = 0;
+    dwellConsumed = false;
     openCandidateSince = 0;
     lostAt = 0;
     fistSince = 0;
@@ -730,8 +735,9 @@ export function createPalmRadialMenu({
       if (!smoothedAnchor) smoothedAnchor = { ...anchor.palmPt };
       else {
         const dist = Math.hypot(anchor.palmPt.x - smoothedAnchor.x, anchor.palmPt.y - smoothedAnchor.y);
-        if (dist > 6) {
-          const alpha = 1 - Math.exp(-12 * safeDt);
+        const deadzone = hoveredId ? 28 : 16;
+        if (dist > deadzone) {
+          const alpha = 1 - Math.exp(-5.5 * safeDt);
           smoothedAnchor.x += (anchor.palmPt.x - smoothedAnchor.x) * alpha;
           smoothedAnchor.y += (anchor.palmPt.y - smoothedAnchor.y) * alpha;
         }
@@ -747,9 +753,7 @@ export function createPalmRadialMenu({
 
     if (pointer) {
       let origin = lastLayout.centerLeft;
-      if (!pinned && anchor) {
-        origin = anchor.palmPt;
-      } else if (lastLayout.stereo && lastLayout.centerRight && pointer.tip.x > window.innerWidth / 2) {
+      if (lastLayout.stereo && lastLayout.centerRight && pointer.tip.x > window.innerWidth / 2) {
         origin = lastLayout.centerRight;
       }
       const rawRelX = (pointer.tip.x - origin.x) / lastLayout.scale;
@@ -758,18 +762,6 @@ export function createPalmRadialMenu({
       pointerPinching = pointer.pinching;
       pointerPinchRatio = dist2D(pointer.lm[THUMB_TIP], pointer.lm[INDEX_TIP]) / handScale(pointer.lm);
       nextHover = hitTestPolar(rawRelX, rawRelY, state);
-    } else if (anchor) {
-      // 1-hand wrist-roll fallback when only the anchor hand is detected
-      pointerRel = null;
-      const { roll } = getHandOrientation(anchor.lm);
-      if (Math.abs(roll) > 0.24) {
-        const list = submenuOpen ? ring2Sectors : ring1Sectors;
-        const t = clamp((roll + 0.85) / 1.7, 0, 0.999);
-        const candidate = list[Math.floor(t * list.length)];
-        if (candidate && !isActionDisabled(candidate.id, state)) nextHover = candidate.id;
-      }
-      pointerPinching = isPinching(anchor.lm);
-      pointerPinchRatio = dist2D(anchor.lm[THUMB_TIP], anchor.lm[INDEX_TIP]) / handScale(anchor.lm);
     } else {
       pointerRel = null;
       pointerPinchRatio = 1;
@@ -836,14 +828,16 @@ export function createPalmRadialMenu({
         }
         lastClickAt = now;
         dwellProgress = 0;
-        dwellStart = now;
+        dwellStart = 0;
+        dwellConsumed = true;
         triggerAction(nextHover);
-      } else if (dwellTargetId === nextHover && dwellStart > 0 && !(nextHover === 'hub-pin' && pinned)) {
+      } else if (!dwellConsumed && dwellTargetId === nextHover && dwellStart > 0 && !(nextHover === 'hub-pin' && pinned)) {
         dwellProgress = clamp((now - dwellStart) / DWELL_MS, 0, 1);
         if (dwellProgress >= 1) {
           lastClickAt = now;
           dwellProgress = 0;
-          dwellStart = now;
+          dwellStart = 0;
+          dwellConsumed = true;
           triggerAction(nextHover);
         }
       }

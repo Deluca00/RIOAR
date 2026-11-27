@@ -18,7 +18,7 @@ import { createXRayEffect } from './xray-effect.js';
 import { createPartPicker, createExplodedView } from './interactions.js';
 import { createSpawnScan } from './scan-effect.js';
 import { createStereoWarp } from './stereo-warp.js';
-import { createPalmRadialMenu } from './palm-menu.js?v=4';
+import { createPalmRadialMenu } from './palm-menu.js?v=5';
 
 // ========================================================
 // 1. THREE.JS SCENE, LIGHTS & RENDERER (DIRECT RENDERING)

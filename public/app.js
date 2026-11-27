@@ -18,7 +18,7 @@ import { createXRayEffect } from './xray-effect.js';
 import { createPartPicker, createExplodedView } from './interactions.js';
 import { createSpawnScan } from './scan-effect.js';
 import { createStereoWarp } from './stereo-warp.js';
-import { createPalmRadialMenu } from './palm-menu.js?v=3';
+import { createPalmRadialMenu } from './palm-menu.js?v=4';
 
 // ========================================================
 // 1. THREE.JS SCENE, LIGHTS & RENDERER (DIRECT RENDERING)
@@ -1320,7 +1320,8 @@ let palmLauncherManualPref = (() => {
 })();
 
 function setClassicDockVisible(visible) {
-  document.body.classList.toggle('palm-dock-visible', Boolean(visible));
+  const allow = !document.body.classList.contains('ar-stereo-mode') && Boolean(visible);
+  document.body.classList.toggle('palm-dock-visible', allow);
   stereoHudMirrors?.forEach(fn => fn());
   palmMenu?.refresh();
 }
@@ -1714,6 +1715,7 @@ function setStereoMode(enabled) {
     resetDockPosition();
   }
   document.body.classList.toggle('ar-stereo-mode', stereoMode);
+  if (stereoMode) document.body.classList.remove('palm-dock-visible');
   btnToggleStereo?.setAttribute('aria-pressed', String(stereoMode));
   btnToggleStereo?.classList.toggle('active', stereoMode);
   if (btnToggleStereo) {

@@ -2248,8 +2248,9 @@ body.ar-stereo-mode .ar-optics-panel .stereo-panel-drag-handle { top: 10px; righ
 /* --------------------------------------------------------------------------
    Triton 2-Ring Concentric Palm Radial Launcher (AR Stereo + Optional Mode)
    -------------------------------------------------------------------------- */
-body.ar-stereo-mode.palm-launcher-mode:not(.palm-dock-visible) > .action-buttons,
-body.ar-stereo-mode.palm-launcher-mode:not(.palm-dock-visible) .stereo-hud-mirror--dock {
+/* Hide the classic vertical dock permanently whenever 2-eye stereo mode is active. */
+body.ar-stereo-mode > .action-buttons,
+body.ar-stereo-mode .stereo-hud-mirror--dock {
     display: none !important;
 }
 
@@ -2294,11 +2295,18 @@ body.ar-stereo-mode.palm-launcher-mode:not(.palm-dock-visible) .stereo-hud-mirro
 .palm-radial-eye:not(.is-submenu-open) .palm-ring-2 {
     opacity: 0;
     pointer-events: none;
-    transform: scale(0.86);
+    transform: scale(0.88);
+}
+
+.palm-radial-eye.is-submenu-open .palm-ring-1 {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.88);
 }
 
 .palm-radial-eye.is-submenu-open .palm-ring-2 {
     opacity: 1;
+    pointer-events: auto;
     transform: scale(1);
 }
 

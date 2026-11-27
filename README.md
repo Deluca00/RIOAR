@@ -44,17 +44,19 @@ flowchart LR
     IOT["IoT & Edge AI (IsolationForest, MQTT/WS)"] -.->|"devices/"| KIOSK
 ```
 
-### 2.2. Máy trạng thái Triton 2-Ring Concentric Palm Radial Launcher
+### 2.2. Máy trạng thái Triton Single-Ring Paged Palm Radial Launcher
 
 ```mermaid
 flowchart TD
-    IDLE["Chế độ tự do: Xoay 1-2 tay / Zoom / Chụm xem & gắp chi tiết 3D"] -->|"Giơ LÒNG bàn tay TRÁI mở (>=280ms, tốc độ < 320 px/s)"| RING1["Mở Tâm Đồng Hồ (📌 GHIM) + Vòng 1 (5 múi chính)"]
+    IDLE["Chế độ tự do: Xoay 1-2 tay / Zoom / Chụm xem & gắp chi tiết 3D"] -->|"Giơ LÒNG bàn tay TRÁI mở (>=280ms, tốc độ < 320 px/s)"| RING1["Tầng 1 (r=52..114): Tâm Đồng Hồ + 5 múi chính"]
     RING1 -->|"Trỏ tay PHẢI + giữ 450ms hoặc Chụm ngón"| ACT1["EXPLODE / X-RAY / THƯ VIỆN / RESET"]
-    RING1 -->|"Chọn ⚙ CÔNG CỤ ▸"| RING2["Bung Vòng 2 đồng tâm (6 múi phụ)"]
-    RING2 -->|"Chọn 1 trong 6 công cụ"| ACT2["AI SCAN / QUANG HỌC / LƯỚI / GIỌNG NÓI / HƯỚNG DẪN / DOCK CŨ"]
+    RING1 -->|"Chọn ⚙ CÔNG CỤ ▸"| RING2["Tầng 2 thay vào đúng Vòng 1 (r=52..114, 6 múi phụ)"]
+    RING2 -->|"Chọn công cụ phụ"| ACT2["AI SCAN / QUANG HỌC / LƯỚI / GIỌNG NÓI / HƯỚNG DẪN"]
+    RING2 -->|"Nắm tay TRÁI 1 lần (>=180ms) rồi xòe ra / hoặc bấm ← QUAY LẠI"| RING1
     RING1 -->|"Chụm hoặc giữ tâm đồng hồ"| PIN["Ghim cố định menu (chụm kéo tâm để dời vị trí 2 mắt)"]
-    PIN -->|"Nắm gọn tay TRÁI (>=180ms) hoặc nhấn ESC"| IDLE
-    RING1 -->|"Nắm tay TRÁI (>=180ms) hoặc úp tay (>450ms)"| IDLE
+    PIN -->|"Xoay/úp bàn tay TRÁI (>=240ms) hoặc Nắm tay TRÁI"| IDLE
+    RING1 -->|"Xoay/úp bàn tay TRÁI (>=240ms) hoặc hạ tay (>450ms)"| IDLE
+    RING2 -->|"Xoay/úp bàn tay TRÁI (>=240ms)"| IDLE
 ```
 
 ---
@@ -71,20 +73,22 @@ flowchart TD
   - Đốt ngón thuôn 2 lớp phát sáng + điểm khớp thoi + vòng halo đầu ngón.
   - **Visual Haptics (Phản hồi thị giác trước khi chạm):** Khi ngón cái và ngón trỏ đưa gần (`ratio < 0.65`), hiện tia năng lượng nối 2 đầu ngón; vòng hồng tâm 3 cung thu hẹp dần (`14.5px → 7.5px`) và chuyển sang **Xanh ngọc (`#5cffc8`)** ngay ngưỡng chụm (`< 0.34`).
 
-### 3.2. Triton 2-Ring Concentric Palm Radial Launcher ([`palm-menu.js`](public/palm-menu.js))
-- **Chiếu song song 2 mắt Stereo:** Tách ranh giới mũi (`leftRect < 853.5px`, `rightRect > 853.5px`), kẹp gọn dưới ngưỡng cắt kính (`top=48%`, `y >= 461px`), tự ẩn thanh dock cũ `.action-buttons` trong chế độ kính AR để tối ưu trường nhìn (FOV).
+### 3.2. Triton Paged Palm Radial Launcher ([`palm-menu.js`](public/palm-menu.js))
+- **Chiếu song song 2 mắt Stereo & Ẩn hẳn Dock dọc cũ:** Tách ranh giới mũi (`leftRect < 853.5px`, `rightRect > 853.5px`), kẹp gọn dưới ngưỡng cắt kính (`top=48%`, `y >= 461px`); trong chế độ 2 mắt (`ar-stereo-mode`), thanh công cụ thẳng `.action-buttons` bị **ẩn vĩnh viễn** để tránh bấm nhầm và giữ trọn trường nhìn FOV (chỉ giữ dock dọc trên màn hình Desktop 1 mắt).
+- **1 Vòng Đổi Trang (`Single-Ring Paged Swap`, luôn gọn trong `r=52..114`):** Khi bấm `⚙ CÔNG CỤ ▸`, **Tầng 2 thay thế trực tiếp vào đúng vị trí của Vòng 1** (`94px → 101px`) thay vì phình rộng ra vòng ngoài `r=188`, giúp không tràn `SAFE AREA 80%` và không quẹt nhầm vào mục Vòng 1.
 - **Thao tác nhanh trên Menu Vòng Tay:**
   - **Chọn mục:** Dùng ngón trỏ tay phải chỉ vào múi quạt → **Giữ 450ms (Dwell)** hoặc **Chụm ngón cái–trỏ (Pinch)**.
+  - **Lùi Tầng 2 → Tầng 1:** **Nắm tay trái 1 cái (`>= 180ms`) rồi xòe ra** (có khóa chống đóng nhầm khi đang giữ nắm), hoặc bấm múi **`← QUAY LẠI`**.
+  - **Đóng hẳn menu:** Chỉ cần **xoay / úp bàn tay trái (`>= 240ms`)** ở bất kỳ tầng nào (kể cả khi đang ghim), hoặc nắm tay trái ở Tầng 1.
   - **Ghim & Kéo vị trí Menu (`Pin & Drag Hub`):** Chụm nhẹ tâm đồng hồ để ghim cố định (`📌 GHIM`), sau đó **chụm kéo tâm đồng hồ (`> 12px`)** để di chuyển cả cụm menu hai mắt sang vị trí thoải mái hơn.
-  - **Đóng nhanh (`Fist-to-Close`):** **Nắm gọn tay trái (`>= 180ms`)** để đóng menu ngay lập tức (hoạt động cả khi đang ghim), hoặc úp lòng bàn tay trái (`> 450ms`) khi chưa ghim.
   - **1 tay dự phòng:** Xoay nghiêng cổ tay (`|roll| > 0.24`) khi chỉ có 1 tay trên khung hình.
 - **Phím tắt nhanh:** `M` bật/tắt nhanh bản xem trước Menu Vòng Tay, `Escape` đóng menu/hộp thoại hoặc khôi phục góc nhìn.
 
-| Vòng Menu | Chế độ mặc định | Chế độ soi chi tiết (`CHI TIẾT`) |
+| Tầng Menu (`r=52..114`) | Chế độ mặc định | Chế độ soi chi tiết (`CHI TIẾT`) |
 | :--- | :--- | :--- |
-| **Tâm (`r=44`)** | Đồng hồ `HH:MM` · `AR MENU` / `📌 GHIM` | Đồng hồ `HH:MM` · `CHI TIẾT` / `📌 GHIM` |
-| **Vòng 1 (`r=52..114`)** | `EXPLODE` / `ASSEMBLE` · `X-RAY` · `THƯ VIỆN` · `RESET` · `⚙ CÔNG CỤ ▸` | `ZOOM +` · `ZOOM −` · `VỪA KHUNG` · `ĐÓNG` · `⚙ CÔNG CỤ ▸` |
-| **Vòng 2 (`r=122..188`)** | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `▤ DOCK CŨ` | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `▤ DOCK CŨ` |
+| **Tâm (`r=44`)** | Đồng hồ `HH:MM` · `AR MENU` / `📌 GHIM` / `TẦNG 2` | Đồng hồ `HH:MM` · `CHI TIẾT` / `📌 GHIM` / `TẦNG 2` |
+| **Tầng 1 (5 múi chính)** | `EXPLODE` / `ASSEMBLE` · `X-RAY` · `THƯ VIỆN` · `RESET` · `⚙ CÔNG CỤ ▸` | `ZOOM +` · `ZOOM −` · `VỪA KHUNG` · `ĐÓNG` · `⚙ CÔNG CỤ ▸` |
+| **Tầng 2 (thay vào cùng vòng, 6 múi)** | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `← QUAY LẠI` | `AI SCAN` · `QUANG HỌC` · `LƯỚI` · `GIỌNG NÓI` · `HƯỚNG DẪN` · `← QUAY LẠI` |
 
 ### 3.3. Bảng Cử Chỉ Điều Khiển Không Gian 3D
 *(Đã tinh chỉnh bộ đệm thời gian trong [`hand-controls.js`](public/hand-controls.js) và [`air-gestures.js`](public/air-gestures.js) cho tốc độ 4–7 FPS trên Raspberry Pi 5: reset trễ `650ms`, tap `< 750ms`, giữ kéo `>= 700ms`.)*
@@ -101,23 +105,23 @@ flowchart TD
 ### 3.4. Hệ Sinh Thái AR Stereo, Công Cụ & Kết Quả Kiểm Thử Thực Tế Trên Raspberry Pi 5
 - **Đa thiết bị CAD (`public/library/`):** Tải sẵn **Cánh tay robot 4 bậc tự do (5 linh kiện)** và **Cánh tay robot cộng đồng (171 linh kiện)**; hỗ trợ nạp thêm qua upload `.zip` (`STEP`/`STL`) ngay trong **Thư viện thiết bị Stereo (`#device-library`)**.
 - **Hiệu chỉnh quang học kính AR ([`stereo-warp.js`](public/stereo-warp.js)):** Khử méo thùng (`K1`), nghiêng gương 45° (`Keystone`), tâm hai mắt (`IPD`), zoom vùng vẽ, cắt mép trên (`?top=48`), lưới căn kính 2560×1440 (`LƯỚI`) và bảng chỉnh trực tiếp (`QUANG HỌC`).
-- **Tài liệu & Trợ giúp trực quan:** Hộp thoại **Thư viện**, **Hướng dẫn cử chỉ 5 bước (`#guide-modal`)**, bật lại **Dock cổ điển (`▤ DOCK CŨ`)** và điều khiển **Giọng nói (`voice-controls.js`)** đều hiển thị tách hai mắt chuẩn stereo.
+- **Tài liệu & Trợ giúp trực quan:** Hộp thoại **Thư viện**, **Hướng dẫn cử chỉ 5 bước (`#guide-modal`)** và điều khiển **Giọng nói (`voice-controls.js`)** đều hiển thị tách hai mắt chuẩn stereo. Dock dọc `.action-buttons` chỉ dùng ở chế độ Desktop 1 mắt và tự ẩn hoàn toàn khi bật Stereo 2 mắt.
 - **Kéo thả & Thu gọn bảng HUD trên cả Desktop PC và Stereo 2 mắt:** Nút `⋮⋮ KÉO` và kéo trực tiếp thanh tiêu đề (`.cad-header`, `.optics-header`, `.telemetry-rail__head`) hoạt động với cả **chuột** lẫn **chụm ngón tay**, tự lưu riêng vị trí Desktop (`dtx-ar-desktop-panel-offsets-v1`) & Stereo (`dtx-ar-stereo-panel-offsets-v1`), và **nhấn đúp `⋮⋮ KÉO`** để trả về vị trí mặc định.
 
 **Kết quả chạy kiểm thử trực tiếp trên Raspberry Pi 5 AR Kiosk (`?cam=1&stereo=1&glasses=1&top=48&grid=1`, `1707×960`, OV5647 `640×480`, `171` linh kiện):**
 
 | Hạng mục kiểm thử thực tế trên Pi 5 | Kết quả | Thông số đo trực tiếp |
 | :--- | :---: | :--- |
-| Khóa cứng Tay Trái / Tay Phải (`app.js?v=25`, `style.css?v=27`) | ✅ Đạt | Giơ 2 tay úp mu / tay phải đơn: `isOpen = false`; chỉ lòng tay trái mở menu |
-| Holographic Hand HUD + Visual Haptics + Vòng 1 | ✅ Đạt | `ring1_and_haptics: true`, mắt trái `< 853.5px`, mắt phải `> 853.5px`, `top >= 461px` |
-| Ghim & Kéo di chuyển Menu Vòng Tay (`Pin & Drag`) | ✅ Đạt | Dịch chuyển cụm menu `+70px` giữ nguyên trạng thái ghim trong giới hạn mắt trái |
-| Bung Vòng 2 + Nắm tay trái đóng nhanh (`Fist-to-Close`) | ✅ Đạt | `submenuOpen = true` → nắm tay trái tự đóng (`isOpen = false`) |
+| Khóa cứng Tay Trái / Tay Phải (`app.js?v=26`, `style.css?v=28`, `palm-menu.js?v=4`) | ✅ Đạt | Giơ 2 tay úp mu / tay phải đơn: `isOpen = false`; chỉ lòng tay trái mở menu; dock dọc luôn ẩn (`dockHidden: true`) |
+| Holographic Hand HUD + Visual Haptics + Vòng 1 | ✅ Đạt | `ring1_and_haptics: true`, `l1Width: 94px`, mắt trái `< 853.5px`, mắt phải `> 853.5px`, `top >= 461px` |
+| Tầng 2 đổi trang tại chỗ + Nắm tay lùi về Tầng 1 | ✅ Đạt | `subOpen: true`, `l2Width: 101px`, `hasDockToggle: false`; nắm tay trái 1 lần lùi về Tầng 1 (`steppedBackToL1: true`) rồi xòe tay dùng tiếp |
+| Ghim & Kéo Menu Hub + Xoay bàn tay đóng menu (`Flip-to-Close`) | ✅ Đạt | Dịch chuyển cụm menu `+70px` giữ nguyên trạng thái ghim; xoay úp tay trái đóng ngay cả khi đang ghim (`closedByFlip: true`) |
 | Vẫy 1 tay xoay mô hình (`SWIPE`) | ✅ Đạt | Xoay mượt cụm robot (`rotDelta: 3.006 rad` / `2.462 rad`) |
 | 2 tay phóng to / thu nhỏ (`DUAL` Zoom) | ✅ Đạt | Khoảng cách camera: `0.624` → Zoom In `0.300–0.329` → Zoom Out `0.832` |
 | Chụm click chọn chi tiết (`Inspect #cad-spec-panel`) | ✅ Đạt | Chọn chi tiết, mở `#detail-tools` (`top: 560.8..596.4`) tách hẳn trên `.cad-panel` (`196.8 × 257.2 px`, `top: 600.8..858`) trong `SAFE AREA 80%` |
 | Kéo thả bảng `.cad-panel` & `#detail-tools` (Playwright `page.mouse` + Hand Pinch + Reset) | ✅ Đạt | Kéo đồng bộ 2 mắt (`cadMouseDxL/R: -55`, Hand Pinch: `-59`, `#detail-tools`: `-45`), `dblclick` trả về `0px` |
 | Cầm kéo rời 1 chi tiết & Reset (`partGrab`) | ✅ Đạt | Kéo `part-002` dịch chuyển `0.1849`, nhấn Reset trả về lệch `0.0000` |
-| `EXPLODE` + `X-RAY` → `ASSEMBLE` & Lớp bàn tay trên Modal | ✅ Đạt | `handZ: 170` nổi trên `library` (`120`) và `guide` (`150`), `grid`, `dock-toggle`, `optics`, `ai_scan` đạt `100%`, **0 lỗi JS (`errors: []`)** |
+| `EXPLODE` + `X-RAY` → `ASSEMBLE` & Lớp bàn tay trên Modal | ✅ Đạt | `handZ: 170` nổi trên `library` (`120`) và `guide` (`150`), `grid`, `optics`, `ai_scan` đạt `100%`, **0 lỗi JS (`errors: []`)** |
 
 ### 3.5. Bảng Thống Kê Tiến Trình Hoàn Thành (27–28/11/2026)
 
@@ -129,7 +133,8 @@ flowchart TD
 | 4 | Sửa thứ tự lớp bàn tay trên Modal | Nâng `z-index` của `#hand-skeleton-canvas` (`170`), `.palm-radial-layer` (`180`), `.spatial-cursor` (`190`) lên trên `.device-library` (`120`) và `.guide-modal` (`150`) | [`style.css`](public/style.css), [`index.html`](public/index.html) | Kiểm chứng trên Pi 5 (`handZ: 170 > libZ: 120, guideZ: 150`) | ✅ Hoàn tất |
 | 5 | Thu gọn & tách lớp bảng `.cad-panel` Stereo | Thu nhỏ `.cad-panel` (`min(19vw, 240px)`, `scale(.82)` → `196.8 × 257.2 px`), tách `#detail-tools` lên `10vh + 4px`, đẩy `.cad-panel` xuống `10vh + 44px`, thanh cuộn cyan mảnh | [`style.css`](public/style.css), [`index.html`](public/index.html) | Playwright `1707×960` + Pi 5 CDP (không đè, lọt gọn Safe Area `80%`) | ✅ Hoàn tất |
 | 6 | Kéo thả bảng thông tin cho cả PC Desktop & Stereo | Hiển thị nút `⋮⋮ KÉO`, kéo bằng thanh tiêu đề/nút bằng cả chuột & chụm tay trên Desktop + Stereo, nhấn đúp reset, lưu riêng `localStorage` cho 2 chế độ | [`app.js`](public/app.js), [`style.css`](public/style.css), [`index.html`](public/index.html) | Playwright PC (`+80/-140/reset:0/-90/hand:-78`) + Stereo (`-55`) + Pi 5 (`-59`) | ✅ Hoàn tất |
-| 7 | Kiểm thử Playwright trực tiếp trên Pi 5 & Đồng bộ GitHub | Chạy Playwright (`connectOverCDP`) điều khiển trực tiếp Chromium kiosk trên màn hình Pi 5 (`171` linh kiện) và đẩy mã nguồn + báo cáo lên `origin/main` | [`tests/palm-menu.mjs`](tests/palm-menu.mjs), [`README.md`](README.md) | `tests/palm-menu.mjs` + Playwright Live on Pi 5 (`errors: []`) | ✅ Hoàn tất |
+| 7 | Kiểm thử Playwright trực tiếp trên Pi 5 | Chạy Playwright (`connectOverCDP`) điều khiển trực tiếp Chromium kiosk trên màn hình Pi 5 (`171` linh kiện) | [`tests/palm-menu.mjs`](tests/palm-menu.mjs), [`README.md`](README.md) | `tests/palm-menu.mjs` + Playwright Live on Pi 5 (`errors: []`) | ✅ Hoàn tất |
+| 8 | Menu 1 vòng đổi trang & Ẩn hẳn Dock dọc ở Stereo | Tầng 2 hiển thị thay trực tiếp vào Vòng 1 (`r=52..114`), nắm tay trái lùi Tầng 2 → Tầng 1, xoay úp tay đóng menu, ẩn vĩnh viễn dock dọc khi bật 2 mắt | [`palm-menu.js`](public/palm-menu.js), [`app.js`](public/app.js), [`style.css`](public/style.css), [`index.html`](public/index.html) | `tests/palm-menu.mjs` + Pi 5 CDP (`l1:94px / l2:101px`, `closedByFlip: true`) | ✅ Hoàn tất |
 
 ---
 

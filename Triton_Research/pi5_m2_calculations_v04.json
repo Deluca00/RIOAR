@@ -1,0 +1,390 @@
+{
+  "status": "PRELIMINARY_CALCULATION_NOT_FOR_MANUFACTURE",
+  "source_geometry_mm": {
+    "cover_section_z3_features": [
+      {
+        "centre_xyz_mm": [
+          161.4000015258789,
+          4.0,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          5.2191009521484375,
+          5.25
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          76.1780014038086,
+          37.5,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.0,
+          2.0
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          3.6081447303295135,
+          4.002208173274994,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          5.233239233493805,
+          5.23917019367218
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          103.1780014038086,
+          48.5,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          103.1780014038086,
+          26.5,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          161.41034698486328,
+          45.0,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          5.2292938232421875,
+          5.2396392822265625
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          3.610349416732788,
+          45.0,
+          3.0
+        ],
+        "diameter_bounds_xy_mm": [
+          5.2293009757995605,
+          5.2396392822265625
+        ]
+      }
+    ],
+    "cover_section_z1_2_through_features": [
+      {
+        "centre_xyz_mm": [
+          76.1780014038086,
+          37.5,
+          1.2000000000000002
+        ],
+        "diameter_bounds_xy_mm": [
+          2.0,
+          2.0
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          161.4000015258789,
+          45.0,
+          1.2
+        ],
+        "diameter_bounds_xy_mm": [
+          2.6999969482421875,
+          2.6999969482421875
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          161.4000015258789,
+          4.0,
+          1.2
+        ],
+        "diameter_bounds_xy_mm": [
+          2.6999969482421875,
+          2.6999998092651367
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          103.1780014038086,
+          48.5,
+          1.2000000000000002
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          103.1780014038086,
+          26.5,
+          1.2000000000000002
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          3.5999999046325684,
+          45.0,
+          1.2
+        ],
+        "diameter_bounds_xy_mm": [
+          2.6999998092651367,
+          2.6999969482421875
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          3.5999999046325684,
+          4.0,
+          1.2
+        ],
+        "diameter_bounds_xy_mm": [
+          2.6999998092651367,
+          2.6999998092651367
+        ]
+      }
+    ],
+    "driver_mount_section_zminus14_features": [
+      {
+        "centre_xyz_mm": [
+          39.0,
+          34.5,
+          -14.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          11.0,
+          23.0,
+          -14.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "centre_xyz_mm": [
+          11.0,
+          45.5,
+          -14.0
+        ],
+        "diameter_bounds_xy_mm": [
+          2.5,
+          2.5
+        ]
+      }
+    ],
+    "best_unconstrained_planar_hole_fit": {
+      "rms_mm": 0.518455226961914,
+      "residuals_mm": [
+        0.6695835716347296,
+        0.4875325135039719,
+        0.346925576984125
+      ],
+      "permutation": [
+        0,
+        1,
+        2
+      ],
+      "rotation_or_reflection_2d": [
+        [
+          -0.9999820722666917,
+          0.005987916600399338
+        ],
+        [
+          -0.005987916600399338,
+          -0.9999820722666918
+        ]
+      ],
+      "translation_mm": [
+        114.71655534317837,
+        71.71096351028163
+      ]
+    }
+  },
+  "M2_new_joint_proposal": {
+    "thread_pitch_mm": 0.4,
+    "target_finished_clearance_hole_mm": 2.4,
+    "PCB_hole_pattern_mm": [
+      58,
+      49
+    ],
+    "PCB_hole_centres_from_board_lower_left_mm": [
+      [
+        3.5,
+        3.5
+      ],
+      [
+        61.5,
+        3.5
+      ],
+      [
+        3.5,
+        52.5
+      ],
+      [
+        61.5,
+        52.5
+      ]
+    ],
+    "nut_pocket_AF_trial_mm": 4.3,
+    "nut_pocket_depth_trial_mm": 3.1
+  },
+  "assumptions_not_measured": {
+    "payload_mass_kg": 0.15,
+    "dynamic_multiplier": 3,
+    "cable_force_N": 5,
+    "load_factor": 2,
+    "lever_arm_mm": 35,
+    "anchor_row_spacing_mm": 35,
+    "beam_span_mm": 70,
+    "two_beams_width_each_mm": 8,
+    "screw_tensile_area_assumed_mm2": 2.07,
+    "beam_is_simply_supported_central_point_load": true
+  },
+  "load_screen": {
+    "service_force_N": 9.4129925,
+    "design_force_N": 18.825985,
+    "design_moment_Nmm": 658.9094749999999,
+    "conservative_combined_force_per_screw_N": 14.119488749999999,
+    "nominal_tensile_stress_MPa": 6.821009057971015,
+    "nominal_projected_pad_bearing_MPa": 2.353248125
+  },
+  "beam_sensitivity": [
+    {
+      "thickness_mm": 3,
+      "assumed_E_MPa": 600,
+      "deflection_mm": 6.228118108603395,
+      "bending_stress_MPa": 13.727280729166665
+    },
+    {
+      "thickness_mm": 3,
+      "assumed_E_MPa": 1000,
+      "deflection_mm": 3.736870865162037,
+      "bending_stress_MPa": 13.727280729166665
+    },
+    {
+      "thickness_mm": 3,
+      "assumed_E_MPa": 1500,
+      "deflection_mm": 2.4912472434413577,
+      "bending_stress_MPa": 13.727280729166665
+    },
+    {
+      "thickness_mm": 4,
+      "assumed_E_MPa": 600,
+      "deflection_mm": 2.627487327067057,
+      "bending_stress_MPa": 7.721595410156249
+    },
+    {
+      "thickness_mm": 4,
+      "assumed_E_MPa": 1000,
+      "deflection_mm": 1.5764923962402342,
+      "bending_stress_MPa": 7.721595410156249
+    },
+    {
+      "thickness_mm": 4,
+      "assumed_E_MPa": 1500,
+      "deflection_mm": 1.050994930826823,
+      "bending_stress_MPa": 7.721595410156249
+    },
+    {
+      "thickness_mm": 5,
+      "assumed_E_MPa": 600,
+      "deflection_mm": 1.3452735114583332,
+      "bending_stress_MPa": 4.9418210625
+    },
+    {
+      "thickness_mm": 5,
+      "assumed_E_MPa": 1000,
+      "deflection_mm": 0.807164106875,
+      "bending_stress_MPa": 4.9418210625
+    },
+    {
+      "thickness_mm": 5,
+      "assumed_E_MPa": 1500,
+      "deflection_mm": 0.5381094045833333,
+      "bending_stress_MPa": 4.9418210625
+    },
+    {
+      "thickness_mm": 6,
+      "assumed_E_MPa": 600,
+      "deflection_mm": 0.7785147635754244,
+      "bending_stress_MPa": 3.4318201822916663
+    },
+    {
+      "thickness_mm": 6,
+      "assumed_E_MPa": 1000,
+      "deflection_mm": 0.4671088581452546,
+      "bending_stress_MPa": 3.4318201822916663
+    },
+    {
+      "thickness_mm": 6,
+      "assumed_E_MPa": 1500,
+      "deflection_mm": 0.3114059054301697,
+      "bending_stress_MPa": 3.4318201822916663
+    },
+    {
+      "thickness_mm": 8,
+      "assumed_E_MPa": 600,
+      "deflection_mm": 0.3284359158833821,
+      "bending_stress_MPa": 1.9303988525390623
+    },
+    {
+      "thickness_mm": 8,
+      "assumed_E_MPa": 1000,
+      "deflection_mm": 0.19706154953002927,
+      "bending_stress_MPa": 1.9303988525390623
+    },
+    {
+      "thickness_mm": 8,
+      "assumed_E_MPa": 1500,
+      "deflection_mm": 0.13137436635335287,
+      "bending_stress_MPa": 1.9303988525390623
+    }
+  ],
+  "Pi_fastener_stack_mm": {
+    "parts": {
+      "insulating_washer_above_pcb": 0.5,
+      "PCB_assumed": 1.6,
+      "unthreaded_spacer": 6.0,
+      "mounting_pad_local_thickness": 3.0,
+      "washer_under_pad": 0.3,
+      "M2_nyloc_total_height": 2.8
+    },
+    "total_under_head_to_nut_end": 14.2,
+    "candidate_M2_length": 16.0,
+    "tip_beyond_nut": 1.8000000000000007,
+    "minimum_two_pitch_tip": 0.8,
+    "hardware_below_plate": 4.9,
+    "target_driver_peak_clearance_below_plate": 7.9
+  },
+  "unresolved": [
+    "actual driver PCB and cable connector envelopes",
+    "complete assembly transforms and access to underside nuts",
+    "actual cooler / board installed heights",
+    "actual payload mass, anchor spacing and material stiffness",
+    "Pi underside component and washer keepout verification",
+    "printed hole and nut pocket fit coupon",
+    "creep, vibration, thermal and complete assembly physical checks"
+  ]
+}

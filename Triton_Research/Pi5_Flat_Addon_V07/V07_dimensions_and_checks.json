@@ -1,0 +1,91 @@
+{
+  "status": "REVIEW PROTOTYPE — user selected H35, actual occupied envelope not measured",
+  "height_underside_mm": 35,
+  "plate_thickness_mm": 6.0,
+  "height_top_mm": 41.0,
+  "plate_xy_bounds_mm": [
+    [
+      35,
+      -6.5
+    ],
+    [
+      130,
+      61.5
+    ]
+  ],
+  "plate_size_mm": [
+    95,
+    68
+  ],
+  "foot_hole_centres_mm": [
+    [
+      3.6,
+      4.0
+    ],
+    [
+      161.4,
+      4.0
+    ],
+    [
+      3.6,
+      45.0
+    ],
+    [
+      161.4,
+      45.0
+    ]
+  ],
+  "foot_holes_mm": 2.4,
+  "foot_thickness_mm": 3,
+  "upper_surface": "Flat blank, no holes/bosses/windows/cable walls; underside has no ribs",
+  "whole_shape_bounds_mm": [
+    [
+      -1.399999976158142,
+      -6.5,
+      0.0
+    ],
+    [
+      166.39999389648438,
+      61.5,
+      41.0
+    ]
+  ],
+  "mesh_closed": true,
+  "bodies": 1,
+  "full_solid_volume_mm3": 51706.28743032314,
+  "clearance_rule": "Dmax + clearance + added_hardware_protrusion <= H; also check XY/legs/LCD/straps",
+  "max_driver_and_plug_height_for_5mm_gap_without_hardware_mm": 30,
+  "max_driver_and_plug_height_for_8mm_gap_without_hardware_mm": 27,
+  "clear_central_box_xy_mm": [
+    [
+      45.1,
+      -6.4
+    ],
+    [
+      119.9,
+      61.4
+    ]
+  ],
+  "geometry_checks": [
+    "closed single solid",
+    "flat plate section has one rectangle contour",
+    "no centre underside intrusion",
+    "four foot-hole axes open"
+  ],
+  "plate_screen_assumptions": {
+    "effective_span_mm": 90.0,
+    "whole_blank_width_mm": 68.0,
+    "assumed_effective_E_MPa": 600.0,
+    "factored_load_N": 18.825985
+  },
+  "plate_screen_results": {
+    "deflection_mm": 0.38932413832720586,
+    "stress_MPa": 1.0381977022058824
+  },
+  "limits": [
+    "Flat-plate calculation excludes angled-leg/foot/cover flex and creep",
+    "Drilling/cutting can invalidate stiffness and add screw tips into clearance",
+    "No actual driver/plug height was supplied; H35 is user preference",
+    "Complete original headset assembly fit and foot fastener engagement not verified"
+  ]
+}

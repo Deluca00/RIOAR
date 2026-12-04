@@ -103,7 +103,9 @@ try {
 
   await page.click('#btn-reset-view');
   await page.waitForTimeout(900);
+  if (!(await page.isVisible('#btn-replay-scan'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-replay-scan');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   assert.equal(await page.isDisabled('#btn-toggle-explode'), true);
   await page.waitForTimeout(900);
   await page.screenshot({ path: 'test-results/pipeline-3-scan.png' });

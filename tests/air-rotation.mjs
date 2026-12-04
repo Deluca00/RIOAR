@@ -98,7 +98,9 @@ export async function testAirRotation(page) {
   assert(dual.turned > 0.1, 'Both hands translating together rotate');
   assert.deepEqual(dual.camera, dual.afterCamera, 'Common motion should not zoom');
   assert.deepEqual(dual.orientation, dual.afterSwitch, 'Hand-count change must not jump');
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-reset-parts');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   assert(await page.evaluate(() => app.robotGroup.quaternion.equals(new app.robotGroup.quaternion.constructor())));
   await page.click('.pill-btn[data-part="Base"]');
@@ -156,7 +158,9 @@ export async function testAirRotation(page) {
   assert(wrist.twoTurn > 0.1);
   assert.equal(wrist.distance, wrist.afterDistance);
   await page.screenshot({ path: 'test-results/air-wrist-rotation.png' });
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-reset-parts');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   assert(await page.evaluate(() => app.modelParts.every(m => m.position.equals(m.userData.originalPosition) &&
     m.quaternion.equals(m.userData.originalQuaternion))));

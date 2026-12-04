@@ -67,13 +67,16 @@ if os.path.exists(cfg_path):
             out.append("# arm_boost=1  # disabled for CPU3 stability")
         elif s == "dtoverlay=w1-gpio":
             out.append("# dtoverlay=w1-gpio  # disabled: unused 1-wire polling")
+        elif s in ("#dtparam=i2c_arm=on", "dtparam=i2c_arm=on"):
+            continue
         elif s.startswith(("arm_freq=", "over_voltage_delta=", "usb_max_current_enable=")):
             continue
         else:
             out.append(line)
     out.extend([
         "",
-        "# DATK 2027 Pi 5 stability & USB display power",
+        "# DATK 2027 Pi 5 stability, MPU-6050 I2C & USB display power",
+        "dtparam=i2c_arm=on",
         "arm_freq=2200",
         "over_voltage_delta=25000",
         "usb_max_current_enable=1",
@@ -128,6 +131,7 @@ if [ -d "${BUNDLE_DIR}/app/devices" ]; then
 fi
 
 sed "s|/home/autobin|${HOME_DIR}|g" "${FILES_DIR}/datk_edge_server.py" > "${HOME_DIR}/datk_edge_server.py"
+cp -f "${FILES_DIR}/imu_mpu6050.py" "${HOME_DIR}/imu_mpu6050.py"
 cp -f "${FILES_DIR}/edge_sync_client.py" "${HOME_DIR}/edge_sync_client.py"
 
 for s in start_ar_kiosk.sh start_datk_ar_kiosk.sh hdmi_boot_resync.sh; do
@@ -167,7 +171,7 @@ else
 fi
 
 chown -R "${TARGET_USER}:${TARGET_USER}" "${HOME_DIR}/datk_edge" "${HOME_DIR}/.config" \
-  "${HOME_DIR}/datk_edge_server.py" "${HOME_DIR}/edge_sync_client.py" \
+  "${HOME_DIR}/datk_edge_server.py" "${HOME_DIR}/imu_mpu6050.py" "${HOME_DIR}/edge_sync_client.py" \
   "${HOME_DIR}/start_ar_kiosk.sh" "${HOME_DIR}/start_datk_ar_kiosk.sh" "${HOME_DIR}/hdmi_boot_resync.sh"
 
 echo "=== [8/8] Dang ky & bat systemd services ==="

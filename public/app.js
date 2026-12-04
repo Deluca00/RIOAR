@@ -7,27 +7,91 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
-import { createHandControls } from './hand-controls.js?v=5';
+import { createHandControls } from './hand-controls.js?v=7';
 import { createViewControls } from './view-controls.js';
 import { createPartGrab } from './part-grab.js?v=2';
 import { createObjectRotation } from './object-rotation.js';
-import { createHandUI } from './hand-ui.js?v=2';
+import { createHandUI } from './hand-ui.js?v=3';
 import { createAudioFeedback } from './audio-feedback.js';
 import { createVoiceControls } from './voice-controls.js';
 import { createXRayEffect } from './xray-effect.js';
 import { createPartPicker, createExplodedView } from './interactions.js?v=2';
 import { createSpawnScan } from './scan-effect.js';
-import { createStereoWarp } from './stereo-warp.js?v=2';
-import { createPalmRadialMenu } from './palm-menu.js?v=7';
+import { createStereoWarp } from './stereo-warp.js?v=6';
+import { createPalmRadialMenu, resolvePhysicalSide } from './palm-menu.js?v=16';
+import { createHandRecenter, createRecenterBadge } from './hand-recenter.js?v=8';
+import { createMarkerHeading } from './marker-heading.js?v=5';
 
 // ========================================================
 // 1. THREE.JS SCENE, LIGHTS & RENDERER (DIRECT RENDERING)
 // ========================================================
 const container = document.getElementById('webgl-container');
-// The operational dock is visually independent from the top readout; moving it
-// out of the clipped header preserves its fixed bottom-dock behavior.
+// Host all workspace UI panels inside per-eye clipped spatial stages so in AR
+// Anchor mode the entire interface moves in 3D space with ZERO screen-glued HUD.
+const spatialLeftStage = document.createElement('div');
+spatialLeftStage.id = 'spatial-left-stage';
+const spatialRightStage = document.createElement('div');
+spatialRightStage.id = 'spatial-right-stage';
+document.body.append(spatialLeftStage, spatialRightStage);
+[
+  '.ar-top-bar',
+  '.telemetry-rail',
+  '.action-buttons',
+  '.ar-bottom-bar',
+  '#cad-spec-panel',
+  '#ar-optics-panel',
+  '.ar-hud-frame',
+].forEach(selector => {
+  const el = document.querySelector(selector);
+  if (el) spatialLeftStage.appendChild(el);
+});
+
+// Every command needs an immediate acknowledgement in both optical eyes. The
+// model boot loader only appears for asset loads, which made short actions
+// (scan, X-ray, library, part click) feel like they had been ignored.
+function createActionFeedback() {
+  const root = document.createElement('div');
+  root.className = 'ar-action-feedback';
+  const state = document.createElement('b');
+  state.className = 'ar-action-feedback__state';
+  state.textContent = 'SYNCING COMMAND';
+  const label = document.createElement('span');
+  label.className = 'ar-action-feedback__label';
+  const bar = document.createElement('i');
+  bar.className = 'ar-action-feedback__bar';
+  root.append(state, label, bar);
+  return { root, state, label };
+}
+const leftActionFeedback = createActionFeedback();
+const rightActionFeedback = createActionFeedback();
+const rightActionFeedbackHost = document.createElement('div');
+rightActionFeedbackHost.className = 'stereo-hud-mirror stereo-hud-mirror--feedback';
+rightActionFeedbackHost.setAttribute('aria-hidden', 'true');
+rightActionFeedbackHost.appendChild(rightActionFeedback.root);
+spatialLeftStage.appendChild(leftActionFeedback.root);
+spatialRightStage.appendChild(rightActionFeedbackHost);
+let actionFeedbackTimer = 0;
+function showActionFeedback(label = 'COMMAND', detail = 'ĐANG ĐỒNG BỘ…', duration = 680) {
+  clearTimeout(actionFeedbackTimer);
+  for (const feedback of [leftActionFeedback, rightActionFeedback]) {
+    feedback.state.textContent = 'SYNCING COMMAND';
+    feedback.label.textContent = `${label} // ${detail}`;
+    feedback.root.classList.remove('active');
+    void feedback.root.offsetWidth;
+    feedback.root.classList.add('active');
+  }
+  actionFeedbackTimer = setTimeout(() => {
+    leftActionFeedback.root.classList.remove('active');
+    rightActionFeedback.root.classList.remove('active');
+  }, duration);
+}
+document.addEventListener('click', event => {
+  const action = event.target.closest('button, summary, [role="button"], .device-card, .ar-tag-item');
+  if (!action || action.matches(':disabled, [aria-disabled="true"], .btn-close, [data-close-guide], [data-close-library], #btn-guide-skip, .optics-step-btn, .library-scroll-btn')) return;
+  const label = action.getAttribute('aria-label') || action.title || action.textContent.trim().replace(/\s+/g, ' ');
+  if (label) showActionFeedback(label, 'ĐANG XỬ LÝ');
+}, true);
 const actionDock = document.querySelector('.action-buttons');
-document.body.appendChild(actionDock);
 
 // The optical viewport is much smaller than the physical LCD. Let the operator
 // move the dock away from the current machine/part while always clamping it to
@@ -504,6 +568,13 @@ async function loadDevice(device) {
     localStorage.setItem('ar-device-library:last-device', device.id);
     renderLibrary();
     scan.start(robotGroup);
+    if (markerHeading?.enabled) {
+      markerHeading.recenter();
+    } else if (autoImuAnchor && !imuAutoTried && markerHeading?.imuState?.connected) {
+      imuAutoTried = true;
+      markerHeading.setEnabled(true);
+      syncMarkerButtonUI();
+    }
 
   } catch (err) {
     if (loadVersion !== modelLoadVersion) return;
@@ -545,6 +616,79 @@ const tagElements = new Map();
 const MAX_HUD_PARTS = 6;
 const _hudWorldPoint = new THREE.Vector3();
 const _telemetryPoint = new THREE.Vector3();
+const _gridAvoidBox = new THREE.Box3();
+const _gridAvoidCorner = new THREE.Vector3();
+let lastGridAvoidanceUpdate = 0;
+
+// The optical calibration crosshair is a reference, not a label.  If it lands
+// on the projected twin it obscures the very component being inspected.  Move
+// it to the closest clear edge of the live AR workspace and return it to the
+// true optical centre as soon as the model no longer occupies that point.
+function updateGridReticleAvoidance(time) {
+  const grid = document.getElementById('ar-cal-grid');
+  if (!grid || grid.hidden || !robotMeshes.length || time - lastGridAvoidanceUpdate < 90) return;
+  lastGridAvoidanceUpdate = time;
+
+  const viewport = container.getBoundingClientRect();
+  const gridBox = grid.getBoundingClientRect();
+  _gridAvoidBox.makeEmpty();
+  robotMeshes.forEach(mesh => {
+    if (mesh.visible) _gridAvoidBox.expandByObject(mesh);
+  });
+  if (_gridAvoidBox.isEmpty()) {
+    grid.style.setProperty('--cal-reticle-x', '0px');
+    grid.style.setProperty('--cal-reticle-y', '0px');
+    stereoWarp?.setParams({ reticleOffsetX: 0, reticleOffsetY: 0 });
+    return;
+  }
+
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const x of [_gridAvoidBox.min.x, _gridAvoidBox.max.x]) {
+    for (const y of [_gridAvoidBox.min.y, _gridAvoidBox.max.y]) {
+      for (const z of [_gridAvoidBox.min.z, _gridAvoidBox.max.z]) {
+        _gridAvoidCorner.set(x, y, z).project(camera);
+        if (_gridAvoidCorner.z < -1 || _gridAvoidCorner.z > 1) continue;
+        const sx = viewport.left + (_gridAvoidCorner.x * .5 + .5) * viewport.width;
+        const sy = viewport.top + (-_gridAvoidCorner.y * .5 + .5) * viewport.height;
+        left = Math.min(left, sx); right = Math.max(right, sx);
+        top = Math.min(top, sy); bottom = Math.max(bottom, sy);
+      }
+    }
+  }
+  if (!Number.isFinite(left)) return;
+
+  const origin = { x: gridBox.left + gridBox.width * .5, y: gridBox.top + gridBox.height * .5 };
+  const clearance = 46;
+  const coversOrigin = origin.x >= left - clearance && origin.x <= right + clearance &&
+    origin.y >= top - clearance && origin.y <= bottom + clearance;
+  if (!coversOrigin) {
+    grid.style.setProperty('--cal-reticle-x', '0px');
+    grid.style.setProperty('--cal-reticle-y', '0px');
+    stereoWarp?.setParams({ reticleOffsetX: 0, reticleOffsetY: 0 });
+    return;
+  }
+
+  const safe = 36;
+  const choices = [
+    { x: origin.x, y: top - clearance },
+    { x: origin.x, y: bottom + clearance },
+    { x: left - clearance, y: origin.y },
+    { x: right + clearance, y: origin.y },
+  ].filter(point => point.x >= gridBox.left + safe && point.x <= gridBox.right - safe &&
+    point.y >= gridBox.top + safe && point.y <= gridBox.bottom - safe);
+  if (!choices.length) return;
+  const target = choices.reduce((best, point) => {
+    const bestDistance = (best.x - origin.x) ** 2 + (best.y - origin.y) ** 2;
+    const pointDistance = (point.x - origin.x) ** 2 + (point.y - origin.y) ** 2;
+    return pointDistance < bestDistance ? point : best;
+  });
+  grid.style.setProperty('--cal-reticle-x', `${(target.x - origin.x).toFixed(1)}px`);
+  grid.style.setProperty('--cal-reticle-y', `${(target.y - origin.y).toFixed(1)}px`);
+  // In side-by-side mode the actual yellow lock reticle is shader-rendered
+  // once per eye.  A 0.24 eye-space sidestep gives it a clear lane beside the
+  // twin while preserving the calibrated grid and avoiding the nose seam.
+  stereoWarp?.setParams({ reticleOffsetX: 0.24, reticleOffsetY: 0 });
+}
 
 function featuredMeshes(limit = MAX_HUD_PARTS) {
   return [...robotMeshes]
@@ -582,6 +726,12 @@ function createHUDLeaderTags() {
     name.textContent = meta.name_vi || mesh.name;
     tag.append(node, code, name);
 
+    const syncTagHover = event => {
+      picker.move(event.clientX, event.clientY);
+      picker.update();
+    };
+    tag.addEventListener('pointerenter', syncTagHover);
+    tag.addEventListener('pointermove', syncTagHover);
     tag.addEventListener('click', () => {
       selectPart(mesh);
     });
@@ -644,8 +794,12 @@ function updateSpatialHUD(time) {
   if (candidate !== focusCandidate) { focusCandidate = candidate; focusSince = time; }
   if (time - focusSince > (candidate ? 110 : 180)) focusMesh = candidate;
   const viewport = container.getBoundingClientRect();
-  const top = Math.max(viewport.top, document.querySelector('.ar-top-bar').getBoundingClientRect().bottom) + 14;
-  const bottom = Math.min(viewport.bottom, document.querySelector('.ar-bottom-bar').getBoundingClientRect().top) - 14;
+  const top = markerHeading?.enabled
+    ? viewport.top + 14
+    : Math.max(viewport.top, document.querySelector('.ar-top-bar').getBoundingClientRect().bottom) + 14;
+  const bottom = markerHeading?.enabled
+    ? viewport.bottom - 14
+    : Math.min(viewport.bottom, document.querySelector('.ar-bottom-bar').getBoundingClientRect().top) - 14;
   const candidates = [];
   tagElements.forEach((tag, name) => {
     const mesh = robotMeshes.find(part => part.name === name);
@@ -773,8 +927,14 @@ let savedOverviewPos = null;
 let savedOverviewTarget = null;
 
 function selectPart(mesh) {
-  if (scan.running || !mesh) return;
+  if (!mesh) return;
+  // A component click has higher intent than a decorative scan. Previously
+  // scan.running silently discarded the click for roughly three seconds.
+  if (scan.running) scan.cancel();
   if (selectedPartMesh === mesh) return;
+  closeGuide();
+  closeLibrary();
+  showActionFeedback(mesh.userData.metadata?.name_vi || mesh.name, 'ĐANG MỞ TELEMETRY', 760);
   objectRotation.end();
   if (partGrab.mesh) handControls.reset();
   finishPartMotion();
@@ -997,6 +1157,9 @@ function renderLibrary() {
 }
 
 function openLibrary() {
+  closeGuide();
+  document.querySelector('details.hud-tools')?.removeAttribute('open');
+  if (opticsPanel && !opticsPanel.hidden) setOpticsOpen(false);
   handControls.reset();
   libraryDialog.hidden = false;
   document.body.classList.add('library-open');
@@ -1011,6 +1174,14 @@ function closeLibrary() {
 }
 btnOpenLibrary.addEventListener('click', openLibrary);
 document.getElementById('btn-close-library').addEventListener('click', closeLibrary);
+document.getElementById('btn-lib-scroll-up')?.addEventListener('click', () => {
+  audioFeedback.click();
+  libraryGrid?.scrollBy({ top: -160, behavior: 'smooth' });
+});
+document.getElementById('btn-lib-scroll-down')?.addEventListener('click', () => {
+  audioFeedback.click();
+  libraryGrid?.scrollBy({ top: 160, behavior: 'smooth' });
+});
 libraryDialog.addEventListener('click', event => { if (event.target.matches('[data-close-library]')) closeLibrary(); });
 librarySearch.addEventListener('input', renderLibrary);
 
@@ -1097,13 +1268,14 @@ window.addEventListener('keydown', event => {
 
 // Reframe the current subject without leaving inspection.
 document.getElementById('btn-reset-view').addEventListener('click', () => {
+  // Reset the complete workspace, not merely the currently inspected mesh.
+  if (recenterFront()) return;
   handControls.reset();
-  if (selectedPartMesh) view.focus(selectedPartMesh);
-  else {
-    controls.minDistance = 0.3;
-    controls.maxDistance = Math.max(5, defaultCameraPosition.distanceTo(defaultCameraTarget) * 2);
-    view.moveTo(defaultCameraPosition.clone(), defaultCameraTarget.clone());
-  }
+  clearSelection();
+  objectRotation.restore(robotGroup);
+  controls.minDistance = 0.3;
+  controls.maxDistance = Math.max(5, defaultCameraPosition.distanceTo(defaultCameraTarget) * 2);
+  view.moveTo(defaultCameraPosition.clone(), defaultCameraTarget.clone());
 });
 document.getElementById('btn-detail-fit').addEventListener('click', () => {
   if (selectedPartMesh) view.focus(selectedPartMesh);
@@ -1158,11 +1330,42 @@ handCanvas.height = window.innerHeight;
 
 let handTracker = null;
 let isCameraRunning = false;
+const FAST_HAND_TRACKING_KEY = 'dtx-ar-fast-hand-tracking';
+let fastHandTracking = (() => {
+  try {
+    const saved = localStorage.getItem(FAST_HAND_TRACKING_KEY);
+    return saved === null ? isEmbeddedGpu : saved === '1';
+  } catch {
+    return isEmbeddedGpu;
+  }
+})();
 
 const pillCamera = document.getElementById('pill-camera');
 const labelCamera = document.getElementById('label-camera');
 const labelGesture = document.getElementById('label-gesture');
 const btnToggleCam = document.getElementById('btn-toggle-cam');
+const btnToggleFastHand = document.getElementById('btn-toggle-fast-hand');
+
+function syncFastHandButton() {
+  if (!btnToggleFastHand) return;
+  btnToggleFastHand.setAttribute('aria-pressed', String(fastHandTracking));
+  btnToggleFastHand.textContent = fastHandTracking ? '⚡ TAY NHANH: BẬT' : '◌ TAY CHÍNH XÁC';
+  btnToggleFastHand.title = fastHandTracking
+    ? 'FAST: ưu tiên bám cử chỉ nhanh, vẫn theo dõi 2 tay'
+    : 'PRECISION: ngưỡng nhận diện chặt hơn, có thể chậm hơn';
+}
+syncFastHandButton();
+
+btnToggleFastHand?.addEventListener('click', () => {
+  fastHandTracking = !fastHandTracking;
+  try { localStorage.setItem(FAST_HAND_TRACKING_KEY, fastHandTracking ? '1' : '0'); } catch {}
+  syncFastHandButton();
+  showActionFeedback(fastHandTracking ? 'FAST HAND TRACKING' : 'PRECISION HAND TRACKING', 'ĐANG ÁP DỤNG CẤU HÌNH', 1050);
+  labelGesture.textContent = 'ĐANG KHỞI ĐỘNG LẠI TRACKER TAY...';
+  // Model options are immutable after MediaPipe starts.  Reload keeps the
+  // camera URL state and reopens it automatically, avoiding a stale worker.
+  setTimeout(() => window.location.reload(), 420);
+});
 
 function withTimeout(promise, ms, message) {
   return Promise.race([
@@ -1196,8 +1399,13 @@ btnToggleCam.addEventListener('click', async () => {
       // Initialize HandTracker (offline local WASM + CPU fallback for Raspberry Pi)
       if (!handTracker) {
         labelCamera.innerText = 'CAMERA: NẠP AI BÀN TAY...';
-        const { ARHandTracker } = await import('./hands.js?v=7');
-        handTracker = new ARHandTracker(videoElement, handCanvas, { embeddedGpu: isEmbeddedGpu });
+        const { ARHandTracker } = await import('./hands.js?v=14');
+        handTracker = new ARHandTracker(videoElement, handCanvas, {
+          embeddedGpu: isEmbeddedGpu,
+          fastMode: fastHandTracking,
+          numHands: 2,
+        });
+        window.__datkHandTracker = handTracker;
         await withTimeout(handTracker.initialize(), 20000, 'Hết thời gian nạp mô hình nhận diện tay.');
       }
 
@@ -1256,6 +1464,70 @@ if (new URLSearchParams(window.location.search).get('cam') === '1') {
 // The same gesture controller drives the full assembly and an inspected part.
 const spatialCursor = document.getElementById('spatial-cursor');
 const cursorLabel = document.getElementById('cursor-label');
+const spatialCursorRight = document.getElementById('spatial-cursor-right');
+const cursorLabelRight = spatialCursorRight?.querySelector('.cursor-label');
+const PART_DWELL_MS = 850;
+let partDwellMesh = null;
+let partDwellStart = 0;
+let partDwellTriggered = false;
+
+function updateSpatialCursors({
+  visible = false,
+  x = 0,
+  y = 0,
+  pinching = false,
+  targeting = false,
+  overUi = false,
+  grabbing = false,
+  dwell = 0,
+  label = '',
+} = {}) {
+  const cursors = [
+    { el: spatialCursor, lbl: cursorLabel, cx: x, cy: y },
+    { el: spatialCursorRight, lbl: cursorLabelRight, cx: x, cy: y },
+  ];
+  if (!visible) {
+    for (const c of cursors) {
+      if (!c.el) continue;
+      c.el.classList.add('hidden');
+      c.el.classList.remove('pinching', 'targeting', 'over-ui', 'dwelling', 'grabbing');
+      c.el.style.setProperty('--dwell', '0');
+    }
+    return;
+  }
+
+  let leftX = x;
+  let rightX = x;
+  const showTwin = stereoMode && Boolean(spatialCursorRight);
+  if (showTwin) {
+    const m = handTracker?.getStereoMetrics?.();
+    const delta = m?.stereoDeltaX || (window.innerWidth * 0.42);
+    const half = window.innerWidth / 2;
+    leftX = Math.max(20, Math.min(half - 20, x >= half ? x - delta : x));
+    rightX = leftX + delta;
+  }
+
+  const coords = [leftX, rightX];
+  cursors.forEach((c, idx) => {
+    if (!c.el) return;
+    if (idx === 1 && !showTwin) {
+      c.el.classList.add('hidden');
+      return;
+    }
+    c.el.classList.remove('hidden');
+    c.el.classList.toggle('pinching', Boolean(pinching));
+    c.el.classList.toggle('targeting', Boolean(targeting));
+    c.el.classList.toggle('over-ui', Boolean(overUi));
+    c.el.classList.toggle('grabbing', Boolean(grabbing));
+    const dwelling = dwell > 0 && dwell < 1;
+    c.el.classList.toggle('dwelling', dwelling);
+    c.el.style.setProperty('--dwell', dwell.toFixed(3));
+    c.el.style.left = `${coords[idx].toFixed(1)}px`;
+    c.el.style.top = `${y.toFixed(1)}px`;
+    if (c.lbl && label) c.lbl.textContent = label;
+  });
+}
+
 const audioFeedback = createAudioFeedback();
 let handDockDragOffset = null;
 let handPanelDrag = null;
@@ -1263,7 +1535,11 @@ const handUI = createHandUI(renderer.domElement, {
   snapMargin: 16,
   dwellMs: 750,
   onHoverChange: () => audioFeedback.hover(),
-  onPress: () => audioFeedback.click(),
+  onPress: (element) => {
+    audioFeedback.click();
+    const label = element?.getAttribute('aria-label') || element?.title || element?.textContent?.trim();
+    if (label) showActionFeedback(label, 'ĐÃ NHẬN TỪ CỬ CHỈ');
+  },
   onDragStart: (element, point) => {
     if (element === dockDragHandle && !isStereoMode()) {
       const rect = actionDock.getBoundingClientRect();
@@ -1402,7 +1678,18 @@ btnToggleCalGrid?.addEventListener('click', () => {
   setCalGrid(arCalGrid.hidden);
 });
 
-const OPTICS_DEFAULTS = { k1: 0.45, k2: 0.18, keystone: -0.10, zoom: 2.55, centerOffset: -0.08, swapEyes: false, topOffset: 0 };
+// Wide fusion-first preset for the 2560x1440 panel:
+// - each eye occupies exactly 1280px, with optical centres at x=640/1920;
+// - eyeSep=0 duplicates the same world image to both eyes so the wearer first
+//   obtains one clean fused object (no diplopia); physical depth can later be
+//   introduced in small calibrated steps;
+// - the 6-inch 2K panel gives each eye 1280px = about 66.4mm.  Reducing
+//   zoom from 0.78 to 0.75 is a 0.75/0.78 scale factor; keep the same fusion
+//   geometry by scaling the 58.1mm inter-eye image-centre spacing to 55.9mm.
+//   offset -0.0793 moves each view 101.5px (about 5.27mm) toward the nose.
+// - this preserves the wide no-crop calibration while making both the view
+//   scale and eye-to-eye placement change together.
+const OPTICS_DEFAULTS = { k1: 0.10, k2: 0.015, keystone: -0.015, zoom: 0.75, centerOffset: -0.0793, eyeSep: 0, swapEyes: false, topOffset: 0 };
 function loadOpticsProfile() {
   try {
     const raw = localStorage.getItem('dtx-ar-optics');
@@ -1416,7 +1703,14 @@ function saveOpticsProfile(profile) {
 }
 
 const opticsProfile = loadOpticsProfile();
-const urlTopParam = new URLSearchParams(window.location.search).get('top');
+const opticsUrlParams = new URLSearchParams(window.location.search);
+// The kiosk explicitly requests this profile so a stale local calibration can
+// never bring back the small, clipped goggles-shaped viewport after reboot.
+if (opticsUrlParams.get('optics') === 'wide') {
+  Object.assign(opticsProfile, OPTICS_DEFAULTS);
+  saveOpticsProfile(opticsProfile);
+}
+const urlTopParam = opticsUrlParams.get('top');
 if (urlTopParam !== null && !Number.isNaN(Number(urlTopParam))) {
   opticsProfile.topOffset = Math.max(0, Math.min(65, Number(urlTopParam)));
 }
@@ -1466,6 +1760,16 @@ function setPanelOffset(name, x = 0, y = 0, persist = false, stereo = isStereoMo
   if (persist) {
     const key = stereo ? STEREO_PANEL_POSITION_KEY : DESKTOP_PANEL_POSITION_KEY;
     try { localStorage.setItem(key, JSON.stringify(map)); } catch {}
+  }
+}
+
+function resetSpatialPanelPositions() {
+  const names = ['top-bar', 'telemetry', 'bottom-bar', 'detail-tools', 'inspection', 'optics', 'dock'];
+  for (const [stereo, key] of [[true, STEREO_PANEL_POSITION_KEY], [false, DESKTOP_PANEL_POSITION_KEY]]) {
+    for (const name of names) applyPanelCssOffset(name, { x: 0, y: 0 }, stereo);
+    if (stereo) stereoPanelOffsets = {};
+    else desktopPanelOffsets = {};
+    try { localStorage.removeItem(key); } catch {}
   }
 }
 
@@ -1567,7 +1871,7 @@ function attachStereoHudMirror(selector, name) {
   mirrorHost.className = `stereo-hud-mirror stereo-hud-mirror--${name}`;
   mirrorHost.setAttribute('aria-hidden', 'true');
   mirrorHost.hidden = true;
-  document.body.appendChild(mirrorHost);
+  spatialRightStage.appendChild(mirrorHost);
 
   const interactiveSel = 'button, input, summary, [role="button"], .device-card, .guide-dot';
   let rafId = 0;
@@ -1785,10 +2089,28 @@ applyOpticsUI();
 
 function setOpticsOpen(open) {
   if (!opticsPanel) return;
+  if (open) {
+    closeGuide();
+    closeLibrary();
+  }
   opticsPanel.hidden = !open;
   btnToggleOptics?.setAttribute('aria-pressed', String(open));
   btnToggleOptics?.classList.toggle('active', open);
 }
+opticsPanel?.querySelectorAll('[data-opt-step]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const [inputId, deltaStr] = (btn.dataset.optStep || '').split(':');
+    const inp = inputId ? document.getElementById(inputId) : null;
+    const delta = Number(deltaStr);
+    if (!inp || !Number.isFinite(delta)) return;
+    const min = Number(inp.min ?? -Infinity);
+    const max = Number(inp.max ?? Infinity);
+    const next = Math.max(min, Math.min(max, Number(inp.value) + delta));
+    inp.value = String(Number(next.toFixed(3)));
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    audioFeedback.click();
+  });
+});
 btnToggleOptics?.addEventListener('click', () => {
   audioFeedback.click();
   setOpticsOpen(opticsPanel?.hidden);
@@ -1831,7 +2153,11 @@ setStereoReadoutsVisible(initUrlParams.get('hud') === '1');
 if (initUrlParams.get('stereo') === '1') {
   setStereoMode(true);
 }
-if (initUrlParams.get('grid') === '1' || (initUrlParams.get('stereo') === '1' && opticsProfile.showGrid !== false)) {
+// The calibration grid is part of the default AR reference frame.  Keep an
+// explicit `grid=0` escape hatch for optical tuning, but enable it whenever
+// the app is opened directly in either AR-glasses or stereo mode.
+const arModeRequested = initUrlParams.get('stereo') === '1' || initUrlParams.get('glasses') === '1';
+if (initUrlParams.get('grid') === '1' || (initUrlParams.get('grid') !== '0' && arModeRequested && opticsProfile.showGrid !== false)) {
   setCalGrid(true);
 }
 
@@ -1922,7 +2248,29 @@ const guideSteps = [
     </svg>`,
     title: 'Bước 2: Trỏ & Chụm ngón để Chọn (Point & Pinch)',
     desc: 'Đưa ngón trỏ trước camera để di chuyển con trỏ ảo. Chạm nhẹ đầu ngón cái + ngón trỏ rồi thả ra để bấm nút HUD hoặc mở thông số riêng của một khối linh kiện.',
-    tip: 'Mẹo: Con trỏ tự hít vào nút gần nhất, hoặc giữ yên ngón trỏ 0.75 giây là nút tự bấm không cần nhéo ngón.',
+    tip: 'Menu vòng tay chỉ hiện icon: ⊞ Bung · ◌ X-Ray · ▦ Thư viện · 🎯 Reset · ⚙ Công cụ. Tầng 2: ⌁ Scan · 🔭 Quang học · ⊞ Lưới · 🎙 Giọng nói · ✋ Hướng dẫn · 🧭 Neo AR.',
+  },
+  {
+    layout: 'catalog',
+    svg: `<svg viewBox="0 0 520 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="8" width="504" height="164" stroke="#1a5263" stroke-width="1"/>
+      <line x1="258" y1="18" x2="258" y2="162" stroke="#1a5263" stroke-width="1"/>
+      <g font-family="monospace" font-weight="700" font-size="15" fill="#e8fcff">
+        <text x="28" y="38" fill="#00e6ff" font-size="21">⊞</text><text x="62" y="38">BUNG MÔ HÌNH</text>
+        <text x="28" y="68" fill="#00e6ff" font-size="21">◌</text><text x="62" y="68">X-RAY</text>
+        <text x="28" y="98" fill="#00e6ff" font-size="21">▦</text><text x="62" y="98">THƯ VIỆN</text>
+        <text x="28" y="128" fill="#00e6ff" font-size="21">🎯</text><text x="62" y="128">RESET GÓC</text>
+        <text x="28" y="158" fill="#00e6ff" font-size="21">⚙</text><text x="62" y="158">CÔNG CỤ</text>
+        <text x="280" y="38" fill="#00e6ff" font-size="21">⌁</text><text x="314" y="38">AI SCAN</text>
+        <text x="280" y="68" fill="#00e6ff" font-size="21">🔭</text><text x="314" y="68">QUANG HỌC</text>
+        <text x="280" y="98" fill="#00e6ff" font-size="21">⊞</text><text x="314" y="98">LƯỚI CĂN</text>
+        <text x="280" y="128" fill="#00e6ff" font-size="21">🎙</text><text x="314" y="128">GIỌNG NÓI</text>
+        <text x="280" y="158" fill="#00e6ff" font-size="21">🧭</text><text x="314" y="158">NEO AR</text>
+      </g>
+    </svg>`,
+    title: 'Bước 3: Danh mục menu vòng tay',
+    desc: 'Menu vòng tay dùng icon-only để không che mô hình. Tầng đầu có Bung mô hình, X-Ray, Thư viện, Reset và Công cụ. Chọn ⚙ để mở tầng hai: AI Scan, Quang học, Lưới, Giọng nói, Hướng dẫn và Neo AR.',
+    tip: 'Mẹo: Giữ ngón trỏ trên icon hoặc chụm cái + trỏ để chọn. Biểu tượng sáng xanh là tác vụ đang bật.',
   },
   {
     svg: `<svg viewBox="0 0 420 130" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1935,7 +2283,7 @@ const guideSteps = [
       <rect x="290" y="34" width="56" height="44" rx="8" fill="#94a3b8" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5 3"/>
       <text x="225" y="114" text-anchor="middle" fill="#6ee7b7" font-size="11.5" font-family="Segoe UI, sans-serif" font-weight="600">CHỤM GIỮ NGÓN → KÉO DI CHUYỂN → THẢ ĐỂ ĐẶT</text>
     </svg>`,
-    title: 'Bước 3: Cầm & Kéo linh kiện (Grab)',
+    title: 'Bước 4: Cầm & Kéo linh kiện (Grab)',
     desc: 'Trỏ lên một khối trên mô hình 3D, chụm giữ hai ngón rồi di chuyển tay để nhấc khối đó ra quan sát. Thả ngón tay ra để đặt khối tại vị trí mới.',
     tip: 'Mẹo: Nếu muốn đưa tất cả khối về vị trí ban đầu, mở Công cụ → bấm ĐẶT LẠI LINH KIỆN.',
   },
@@ -1959,7 +2307,7 @@ const guideSteps = [
         <text x="90" y="118" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="Segoe UI, sans-serif">2 tay tách/khép: Zoom ±</text>
       </g>
     </svg>`,
-    title: 'Bước 4: Xoay & Phóng to bằng bàn tay',
+    title: 'Bước 5: Xoay & Phóng to bằng bàn tay',
     desc: 'Xòe 1 bàn tay vẫy trái/phải/lên/xuống để xoay cả mô hình 3D; nắm tay lại để phanh dừng ngay lập tức. Đưa 2 bàn tay ra xa nhau để phóng to, kéo lại gần để thu nhỏ.',
     tip: 'Mẹo: Bạn không cần trỏ trúng mô hình khi xòe tay xoay.',
   },
@@ -1977,7 +2325,7 @@ const guideSteps = [
         <text x="28" y="82" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-family="Segoe UI, sans-serif" font-weight="600">GIỌNG NÓI</text>
       </g>
     </svg>`,
-    title: 'Bước 5: Xem riêng từng khối & Điều khiển giọng nói',
+    title: 'Bước 6: Xem riêng từng khối & Điều khiển giọng nói',
     desc: 'Khi bấm vào một khối, hệ thống sẽ cô lập chỉ hiện khối đó cùng thông số CAD và biểu đồ chẩn đoán. Ngoài ra bạn có thể dùng EXPLODE VIEW, X-RAY hoặc bật GIỌNG NÓI để ra lệnh rảnh tay.',
     tip: 'Ví dụ lệnh giọng nói: "Explode", "X-Ray", "Kính AR", "Lưới căn", "Khớp 1", "Đóng".',
   },
@@ -1986,6 +2334,8 @@ let guideIndex = 0;
 
 function renderGuideStep() {
   const step = guideSteps[guideIndex];
+  const guideBody = document.querySelector('.guide-body');
+  guideBody?.classList.toggle('guide-catalog-layout', step.layout === 'catalog');
   document.getElementById('guide-step-badge').textContent = `BƯỚC ${guideIndex + 1} / ${guideSteps.length}`;
   document.getElementById('guide-step-visual').innerHTML = step.svg;
   document.getElementById('guide-step-title').textContent = step.title;
@@ -2012,6 +2362,8 @@ function renderGuideStep() {
 
 function openGuide(startAt = 0) {
   if (!guideModal) return;
+  closeLibrary();
+  if (opticsPanel && !opticsPanel.hidden) setOpticsOpen(false);
   const tools = document.querySelector('details.hud-tools');
   if (tools) tools.open = false;
   guideIndex = Math.max(0, Math.min(guideSteps.length - 1, startAt));
@@ -2097,13 +2449,16 @@ palmMenu = createPalmRadialMenu({
     canScan: Boolean(robotMeshes.length && !scan.running),
     grid: Boolean(arCalGrid && !arCalGrid.hidden),
     voice: btnToggleVoice?.getAttribute('aria-pressed') === 'true',
+    markerHeading: Boolean(markerHeading?.enabled),
     dockVisible: document.body.classList.contains('palm-dock-visible'),
   }),
   onAction: action => {
+    showActionFeedback(action.toUpperCase(), 'ĐÃ NHẬN TỪ MENU LÒNG BÀN TAY');
     if (action === 'explode') btnToggleExplode?.click();
     else if (action === 'xray') btnToggleXRay?.click();
     else if (action === 'library') openLibrary();
     else if (action === 'reset') document.getElementById('btn-reset-view')?.click();
+    else if (action === 'marker-heading') document.getElementById('btn-marker-heading')?.click();
     else if (action === 'scan') document.getElementById('btn-replay-scan')?.click();
     else if (action === 'optics') setOpticsOpen(Boolean(opticsPanel?.hidden));
     else if (action === 'grid') setCalGrid(Boolean(arCalGrid?.hidden));
@@ -2126,70 +2481,255 @@ palmMenu = createPalmRadialMenu({
 });
 palmMenu.setEnabled(palmLauncherMode);
 
+const autoImuAnchor = initUrlParams.get('imu') === '1';
+let imuAutoTried = false;
+let lastImuUiAt = 0;
+const imuStatusLabel = document.getElementById('val-imu-status');
+const markerButton = document.getElementById('btn-marker-heading');
+const markerStatusEl = document.getElementById('marker-heading-status');
+
+function syncMarkerButtonUI() {
+  if (!markerButton) return;
+  const active = Boolean(markerHeading?.enabled);
+  markerButton.setAttribute('aria-pressed', String(active));
+  markerButton.classList.toggle('active', active);
+  markerButton.textContent = active ? '🧭 NEO AR: BẬT' : '🧭 NEO AR: TẮT';
+  palmMenu?.refresh();
+}
+
+const markerHeading = createMarkerHeading({
+  video: videoElement,
+  camera,
+  controls,
+  onStatus: text => {
+    if (markerStatusEl) markerStatusEl.textContent = text;
+    labelGesture.textContent = text;
+    labelGesture.title = text;
+  },
+  onModeChange: () => syncMarkerButtonUI(),
+  onImuTelemetry: state => {
+    const now = performance.now();
+    if (autoImuAnchor && !imuAutoTried && robotMeshes.length && state.connected && !markerHeading.enabled) {
+      imuAutoTried = true;
+      markerHeading.setEnabled(true);
+      syncMarkerButtonUI();
+    }
+    if (imuStatusLabel && now - lastImuUiAt > 180) {
+      lastImuUiAt = now;
+      if (!state.connected) {
+        imuStatusLabel.textContent = state.available ? 'MẤT TÍN HIỆU I2C' : 'CHƯA CÓ MPU-6050';
+      } else {
+        const [p, y, r] = state.euler_deg || [0, 0, 0];
+        imuStatusLabel.textContent = `${Math.round(state.hz || 0)}Hz · P:${p}° Y:${y}° R:${r}°`;
+      }
+    }
+  },
+});
+
+markerButton?.addEventListener('click', () => {
+  view.stop();
+  handControls.reset();
+  recenterGesture.cancel();
+  markerHeading.setEnabled(!markerHeading.enabled);
+  syncMarkerButtonUI();
+  if (markerHeading.enabled && !markerHeading.imuFresh && !isCameraRunning && !btnToggleCam.disabled) {
+    btnToggleCam.click();
+  }
+});
+
+let nodCalTimer = null;
+document.getElementById('btn-imu-level')?.addEventListener('click', async () => {
+  audioFeedback.click();
+  const res = await markerHeading.calibrate('level');
+  if (markerStatusEl) markerStatusEl.textContent = res.message || '';
+  labelGesture.textContent = res.message || 'Đã cân bằng ngang MPU';
+});
+document.getElementById('btn-imu-nod')?.addEventListener('click', async () => {
+  audioFeedback.click();
+  if (nodCalTimer) { clearTimeout(nodCalTimer); nodCalTimer = null; }
+  const btn = document.getElementById('btn-imu-nod');
+  const res = await markerHeading.calibrate('nod_start');
+  labelGesture.textContent = res.message || 'Hãy ngước đầu LÊN nhẹ (~15°)...';
+  if (res.status !== 'success') return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ NGƯỚC LÊN…'; }
+  nodCalTimer = setTimeout(async () => {
+    nodCalTimer = null;
+    const done = await markerHeading.calibrate('nod_commit');
+    if (btn) { btn.disabled = false; btn.textContent = '↕ CÂN GẬT LÊN'; }
+    if (markerStatusEl) markerStatusEl.textContent = done.message || '';
+    labelGesture.textContent = done.message || '';
+  }, 1600);
+});
+document.getElementById('btn-imu-yaw90')?.addEventListener('click', async () => {
+  audioFeedback.click();
+  const res = await markerHeading.calibrate('yaw_step', { deg: 90 });
+  labelGesture.textContent = res.message || 'Đã xoay trục MPU 90°';
+});
+document.getElementById('btn-imu-bias')?.addEventListener('click', async () => {
+  audioFeedback.click();
+  const res = await markerHeading.calibrate('bias');
+  labelGesture.textContent = res.message || 'Đã đặt lại bias gyro';
+});
+function recenterFront(){
+  // A missing sensor/marker cannot define a new physical origin when anchor mode is active.
+  if(markerHeading.enabled&&!markerHeading.fresh)return false;
+  view.stop();handControls.reset();palmMenu.close();
+  actionDock.querySelector('details.hud-tools')?.removeAttribute('open');
+  if (opticsPanel && !opticsPanel.hidden) setOpticsOpen(false);
+  if (libraryDialog && !libraryDialog.hidden) closeLibrary();
+  if (guideModal && !guideModal.hidden) closeGuide();
+  if (selectedPartMesh) clearSelection();
+  objectRotation.restore(robotGroup);
+  resetSpatialPanelPositions();
+  resetDockPosition();
+  camera.position.copy(defaultCameraPosition);controls.target.copy(defaultCameraTarget);
+  camera.up.set(0,1,0);camera.lookAt(controls.target);camera.updateMatrixWorld();
+  markerHeading.recenter();
+  updateSpatialWorkspace();
+  audioFeedback.click();return true;
+}
+const recenterBadge=createRecenterBadge(()=>{
+  const m=handTracker?.getStereoMetrics();const b=getDockBounds();
+  return {stereo:!!m?.isStereo,delta:m?.stereoDeltaX||0,top:b.top,bottom:b.bottom,width:innerWidth};
+});
+const recenterGesture=createHandRecenter({project:projectHandLandmark,
+  isGlasses:()=>document.body.classList.contains('ar-glasses-mode'),
+  render:recenterBadge,onReset:()=>{
+    const ok=recenterFront();
+    labelGesture.textContent=ok?'ĐÃ ĐẶT HƯỚNG TRƯỚC MẶT':'ĐƯA MARKER VÀO CAMERA ĐỂ ĐẶT GỐC';
+    return ok;
+  }});
+
 const handControls = createHandControls({
   project: projectHandLandmark,
   palmMenu,
   point: (point, pinching) => {
-    spatialCursor.classList.remove('hidden');
-    spatialCursor.classList.toggle('pinching', pinching);
+    const now = performance.now();
     if (partGrab.mesh) handUI.clear();
-    const uiHit = partGrab.mesh ? null : handUI.hover(point);
+    const uiHit = partGrab.mesh ? null : handUI.hover(point, now);
     const cursorPos = uiHit?.snapPoint
       ? { x: point.x + (uiHit.snapPoint.x - point.x) * 0.55, y: point.y + (uiHit.snapPoint.y - point.y) * 0.55 }
       : point;
-    spatialCursor.style.left = `${cursorPos.x}px`;
-    spatialCursor.style.top = `${cursorPos.y}px`;
-    spatialCursor.classList.toggle('over-ui', Boolean(uiHit?.element));
-    const dwellVal = uiHit?.dwellProgress || 0;
-    spatialCursor.classList.toggle('dwelling', dwellVal > 0 && dwellVal < 1);
-    spatialCursor.style.setProperty('--dwell', dwellVal.toFixed(3));
     if (uiHit?.blocked) {
+      partDwellMesh = null;
+      partDwellStart = 0;
+      partDwellTriggered = false;
       picker.clear();
-      spatialCursor.classList.remove('targeting');
-      cursorLabel.textContent = uiHit.element
-        ? `${uiHit.enabled ? 'CHẠM ĐỂ CLICK' : 'CHƯA KHẢ DỤNG'}: ${uiHit.label}` : 'TRỎ VÀO NÚT ĐỂ CLICK';
+      const dwellVal = uiHit?.dwellProgress || 0;
+      const lbl = uiHit.element
+        ? `${uiHit.enabled ? 'GIỮ/CHẠM' : 'KHÓA'}: ${uiHit.label}`
+        : 'TRỎ VÀO NÚT ĐỂ CLICK';
+      updateSpatialCursors({
+        visible: true,
+        x: cursorPos.x,
+        y: cursorPos.y,
+        pinching,
+        overUi: Boolean(uiHit?.element),
+        dwell: dwellVal,
+        label: lbl,
+      });
       return uiHit;
     }
+
     picker.move(point.x, point.y);
     const hit = picker.update();
-    spatialCursor.classList.toggle('targeting', Boolean(hit) && !partGrab.mesh);
-    if (partGrab.mesh) {
-      cursorLabel.textContent = `${partGrab.moved ? 'ĐANG CẦM' : 'GIỮ ĐỂ CẦM'}: ${partGrab.mesh.userData.metadata?.name_vi || partGrab.mesh.name}`;
-    } else cursorLabel.textContent = hit
-      ? `LOCK: ${hit.userData.metadata?.name_vi || hit.name} · NHÉO NHANH ĐỂ XEM`
-      : 'TRỎ VÀO LINH KIỆN · NHÉO NHANH ĐỂ XEM';
+    let partDwell = 0;
+    if (hit && !partGrab.mesh && !pinching && hit !== selectedPartMesh) {
+      if (partDwellMesh !== hit) {
+        partDwellMesh = hit;
+        partDwellStart = now;
+        partDwellTriggered = false;
+      } else if (!partDwellTriggered && partDwellStart > 0) {
+        partDwell = Math.min(1, Math.max(0, (now - partDwellStart) / PART_DWELL_MS));
+        if (partDwell >= 1) {
+          partDwellTriggered = true;
+          audioFeedback.click();
+          selectPart(hit);
+        }
+      }
+    } else {
+      partDwellMesh = null;
+      partDwellStart = 0;
+      partDwellTriggered = false;
+    }
+
+    const lbl = partGrab.mesh
+      ? `${partGrab.moved ? 'ĐANG CẦM' : 'GIỮ CẦM'}: ${partGrab.mesh.userData.metadata?.name_vi || partGrab.mesh.name}`
+      : hit
+        ? `LOCK: ${hit.userData.metadata?.name_vi || hit.name}${partDwell > 0.05 ? ` · ${Math.round(partDwell * 100)}%` : ' · GIỮ/NHÉO XEM'}`
+        : 'TRỎ LINH KIỆN · GIỮ HOẶC NHÉO ĐỂ XEM';
+
+    updateSpatialCursors({
+      visible: true,
+      x: cursorPos.x,
+      y: cursorPos.y,
+      pinching,
+      targeting: Boolean(hit) && !partGrab.mesh,
+      grabbing: Boolean(partGrab.mesh && partGrab.moved),
+      dwell: partDwell,
+      label: lbl,
+    });
+    if (stereoMode) {
+      labelGesture.textContent = lbl;
+      labelGesture.title = lbl;
+    }
   },
   grab: partGrab,
   ui: handUI,
   rotation: objectRotation,
   inspect: mesh => selectPart(mesh),
-  // Let a selected part finish framing; a resting tracked hand must not
-  // cancel its camera flight. Gesture anchors still update during the flight.
+  // In AR Anchor mode, head IMU steers the camera while hand SWIPE rotates the
+  // anchored robot in place and two-hand pinch changes inspection distance.
   rotate: (dx, dy) => {
+    if (markerHeading.enabled) {
+      if (!view.animating && !scan.running && !partGrab.mesh && !robotMeshes.some(mesh => gsap.isTweening(mesh.position))) {
+        objectRotation.swipe(dx, dy);
+      }
+      return;
+    }
     if (!view.animating && !scan.running && !robotMeshes.some(mesh => gsap.isTweening(mesh.position))) view.rotateByPixels(dx, dy);
   },
-  zoom: factor => { if (!view.animating) view.zoomBy(factor); },
+  zoom: factor => {
+    if (view.animating) return;
+    if (markerHeading.enabled) {
+      const offset = camera.position.clone().sub(controls.target);
+      const len = offset.length();
+      if (len > 1e-6) {
+        const dist = THREE.MathUtils.clamp(len * factor, controls.minDistance, controls.maxDistance);
+        camera.position.copy(controls.target).add(offset.setLength(dist));
+        camera.updateMatrixWorld();
+      }
+      return;
+    }
+    view.zoomBy(factor);
+  },
   status: text => { labelGesture.textContent = text; labelGesture.title = text; },
   clear: () => {
     handUI.clear();
-    spatialCursor.classList.remove('over-ui');
+    partDwellMesh = null;
+    partDwellStart = 0;
+    partDwellTriggered = false;
     picker.clear();
-    spatialCursor.classList.add('hidden');
-    spatialCursor.classList.remove('pinching');
-    spatialCursor.classList.remove('grabbing');
-    spatialCursor.classList.remove('targeting');
+    updateSpatialCursors({ visible: false });
   },
 });
 
 function onHandTrackingResults(results, now) {
   // UI remains usable while the model loads, scans, restores or explodes.
   if (pointerDown) {
+    recenterGesture.cancel();
     handControls.reset();
     return;
   }
+  if (palmLauncherMode && recenterGesture.update(results, now,
+    palmMenu.isOpen() || Boolean(partGrab.mesh) || scan.running || view.animating)) {
+    handControls.reset({ preservePalmMenu: true });
+    return;
+  }
+  if(!palmLauncherMode)recenterGesture.cancel();
   handControls.update(results, now);
 }
-window.addEventListener('blur', () => handControls.reset());
+window.addEventListener('blur', () => {handControls.reset();recenterGesture.cancel();});
 window.addEventListener('pointerdown', () => handControls.reset(), { capture: true });
 window.addEventListener('pointerup', () => {
   // The click handler runs before this deferred cleanup.
@@ -2199,6 +2739,55 @@ window.addEventListener('pointerup', () => {
 // ========================================================
 // 6. MAIN ANIMATION LOOP
 // ========================================================
+const _monoProjVec = new THREE.Vector3();
+function updateSpatialWorkspace() {
+  const active = Boolean(markerHeading?.enabled && robotMeshes.length);
+  document.body.classList.toggle('ar-spatial-anchored', active);
+  if (!active) {
+    document.body.classList.remove('ar-spatial-away');
+    const rootStyle = document.documentElement.style;
+    rootStyle.removeProperty('--ar-eye-shift-l-x');
+    rootStyle.removeProperty('--ar-eye-shift-l-y');
+    rootStyle.removeProperty('--ar-eye-shift-r-x');
+    rootStyle.removeProperty('--ar-eye-shift-r-y');
+    rootStyle.removeProperty('--ar-space-opacity');
+    return;
+  }
+
+  const rect = container.getBoundingClientRect();
+  const anchor = markerHeading.anchorTarget;
+  let lx = 0, ly = 0, rx = 0, ry = 0, cosAngle = 1;
+  if (stereoMode) {
+    const proj = stereoWarp.projectWorldPoint(anchor, rect.width, rect.height);
+    lx = proj.left.dx; ly = proj.left.dy;
+    rx = proj.right.dx; ry = proj.right.dy;
+    cosAngle = proj.cosAngle;
+  } else {
+    camera.updateMatrixWorld();
+    _monoProjVec.copy(anchor).applyMatrix4(camera.matrixWorldInverse);
+    const len = _monoProjVec.length();
+    cosAngle = len > 1e-6 ? (-_monoProjVec.z / len) : 1;
+    const denom = Math.max(0.25, -_monoProjVec.z);
+    const tanHalfY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tanHalfX = tanHalfY * (camera.aspect || 1);
+    const wx = (_monoProjVec.x / denom) / Math.max(1e-4, tanHalfX);
+    const wy = (_monoProjVec.y / denom) / Math.max(1e-4, tanHalfY);
+    lx = rx = (rect.width / 2) * wx;
+    ly = ry = -(rect.height / 2) * wy;
+  }
+
+  // Smoothly fade spatial panels once the user turns > ~52° away from the anchored station.
+  const opacity = THREE.MathUtils.clamp((cosAngle - 0.28) / 0.34, 0, 1);
+  const away = opacity < 0.03;
+  document.body.classList.toggle('ar-spatial-away', away);
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--ar-eye-shift-l-x', `${lx.toFixed(1)}px`);
+  rootStyle.setProperty('--ar-eye-shift-l-y', `${ly.toFixed(1)}px`);
+  rootStyle.setProperty('--ar-eye-shift-r-x', `${rx.toFixed(1)}px`);
+  rootStyle.setProperty('--ar-eye-shift-r-y', `${ry.toFixed(1)}px`);
+  rootStyle.setProperty('--ar-space-opacity', opacity.toFixed(3));
+}
+
 let lastRenderTime = null;
 let lastTelemetryUpdate = 0;
 function animate(time = performance.now()) {
@@ -2208,7 +2797,10 @@ function animate(time = performance.now()) {
   handControls.tick(frameDelta / 1000);
   lastRenderTime = time;
 
-  if (!partGrab.mesh) controls.update();
+  if (!partGrab.mesh && !markerHeading.enabled) controls.update();
+  markerHeading.update(time);
+  updateSpatialWorkspace();
+  if(!isCameraRunning)recenterGesture.cancel();
   picker.update();
 
   // Slowly rotate holographic floor ring for visual life
@@ -2217,6 +2809,7 @@ function animate(time = performance.now()) {
 
   // Update AR leader lines and labels
   updateSpatialHUD(time);
+  updateGridReticleAvoidance(time);
   drawVibrationScope(time);
   if (time - lastTelemetryUpdate > 400) {
     document.getElementById('telemetry-fps').textContent = String(Math.min(60, Math.max(1, Math.round(1000 / Math.max(1, frameDelta)))));
@@ -2342,4 +2935,5 @@ function setHandTrackingPaused(paused) {
   handTracker?.setPaused?.(paused);
 }
 
-export { robotMeshes as modelParts, camera, renderer, controls, robotGroup, picker, explodedView, toggleExplodedView, scan, view, handControls, onHandTrackingResults, selectedPartMesh, partGrab, objectRotation, xrayEffect, loadDevice, libraryDevices, activeDevice, palmMenu, setHandTrackingPaused };
+export { robotMeshes as modelParts, camera, renderer, controls, robotGroup, picker, explodedView, toggleExplodedView, scan, view, handControls, onHandTrackingResults, selectedPartMesh, partGrab, objectRotation, xrayEffect, loadDevice, libraryDevices, activeDevice, palmMenu, setHandTrackingPaused, showActionFeedback };
+export {recenterGesture, markerHeading, recenterFront};

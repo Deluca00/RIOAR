@@ -36,17 +36,20 @@ const SUB_ITEMS = [
   { id: 'grid', icon: '⊞', label: 'LƯỚI' },
   { id: 'voice', icon: '🎙', label: 'GIỌNG NÓI' },
   { id: 'guide', icon: '✋', label: 'HƯỚNG DẪN' },
+  { id: 'marker-heading', icon: '🧭', label: 'NEO AR' },
 ];
 
-const RING1_IN = 52;
-const RING1_OUT = 114;
-const RING1_SPAN = [-75, 75];
-const RING1_GAP = 2.5;
+// Preserve the validated optical radius, while using clear angular gutters so
+// adjacent command blocks do not visually touch inside the combiner.
+const RING1_IN = 54;
+const RING1_OUT = 132;
+const RING1_SPAN = [-79, 79];
+const RING1_GAP = 3.2;
 
-const RING2_IN = RING1_IN;
-const RING2_OUT = RING1_OUT;
-const RING2_SPAN = [-82, 82];
-const RING2_GAP = 2.0;
+const RING2_IN = 54;
+const RING2_OUT = 140;
+const RING2_SPAN = [-86, 86];
+const RING2_GAP = 4.2;
 
 const HUB_RADIUS = 44;
 const OPEN_HOLD_MS = 280;
@@ -86,11 +89,13 @@ function projectMeanPalm(lm, project) {
 }
 
 /**
- * Signed screen-space chirality score for left palm facing the camera/eye.
- * Positive values (~+0.55..+0.95) indicate a physical left palm facing the user,
- * invariant under in-plane rotation and camera mirroring.
+ * Signed screen-space chirality score for the detected hand.  The sign is
+ * normalized so a palm facing the glasses camera is positive for BOTH physical
+ * hands: Left uses the raw cross-product; Right uses its inverse.  This avoids
+ * treating the right palm's back-of-hand as its palm, which was the source of
+ * the inconsistent right-hand reset gesture.
  */
-export function getLeftPalmFacingScore(lm, project) {
+export function getPalmFacingScore(lm, project, side = 'Left', isGlassesPov = true) {
   if (!lm || lm.length < 21 || typeof project !== 'function') return 0;
   const p0 = project(lm[WRIST]);
   const p5 = project(lm[INDEX_MCP]);
@@ -102,7 +107,16 @@ export function getLeftPalmFacingScore(lm, project) {
   const v2y = p17.y - p0.y;
   const cross = v1x * v2y - v1y * v2x;
   const denom = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
-  return denom > 1e-3 ? -cross / denom : 0;
+  if (denom <= 1e-3) return 0;
+  // A non-glasses desktop preview mirrors X, which reverses chirality again.
+  const mirrorSign = isGlassesPov ? 1 : -1;
+  const handSign = side === 'Right' ? -1 : 1;
+  return (cross / denom) * handSign * mirrorSign;
+}
+
+// Kept as a named compatibility helper for the left-palm radial menu.
+export function getLeftPalmFacingScore(lm, project, isGlassesPov = true) {
+  return getPalmFacingScore(lm, project, 'Left', isGlassesPov);
 }
 
 /**
@@ -132,7 +146,7 @@ export function selectPalmAnchorAndPointer(hands, project, options = {}) {
       sideScore,
       openness: getOpenness(lm),
       pinching: isPinching(lm),
-      score: getLeftPalmFacingScore(lm, project),
+      score: getLeftPalmFacingScore(lm, project, isGlassesPov),
       palmPt: projectMeanPalm(lm, project),
     };
   });
@@ -330,14 +344,16 @@ export function createPalmRadialMenu({
 
   function populateRing(eye, group, sectors) {
     group.replaceChildren();
-    for (const sector of sectors) {
+    sectors.forEach((sector, sIdx) => {
       eye.sectorEls.delete(sector.id);
       const g = createSvgEl('g', {
         class: 'palm-sector',
         'data-action': sector.id,
         'data-ring': String(sector.ring),
         role: 'button',
+        'aria-label': sector.ariaLabel || sector.label,
       });
+      g.style.setProperty('--sector-idx', String(sIdx));
       const bg = createSvgEl('path', { class: 'palm-sector-bg', d: sector.path });
       const dwellArc = createSvgEl('path', {
         class: 'palm-dwell-arc',
@@ -349,15 +365,16 @@ export function createPalmRadialMenu({
       const icon = createSvgEl('text', {
         class: 'palm-sector-icon',
         x: sector.center.x.toFixed(1),
-        y: (sector.center.y - 5).toFixed(1),
+        y: (sector.center.y - 4).toFixed(1),
         'text-anchor': 'middle',
       });
       icon.textContent = sector.icon;
       const label = createSvgEl('text', {
         class: 'palm-sector-label',
         x: sector.center.x.toFixed(1),
-        y: (sector.center.y + 11).toFixed(1),
+        y: (sector.center.y + 13).toFixed(1),
         'text-anchor': 'middle',
+        'aria-hidden': 'true',
       });
       label.textContent = sector.label;
       g.append(bg, dwellArc, icon, label);
@@ -367,7 +384,7 @@ export function createPalmRadialMenu({
       });
       group.appendChild(g);
       eye.sectorEls.set(sector.id, { g, bg, dwellArc, icon, label, sector });
-    }
+    });
   }
 
   let ring1Sectors = [];
@@ -397,6 +414,7 @@ export function createPalmRadialMenu({
     if (id === 'tools') return submenuOpen;
     if (id === 'grid') return Boolean(state.grid);
     if (id === 'voice') return Boolean(state.voice);
+    if (id === 'marker-heading') return Boolean(state.markerHeading);
     return false;
   }
 
@@ -413,11 +431,14 @@ export function createPalmRadialMenu({
       width: window.innerWidth, height: window.innerHeight,
     };
     const stereo = document.body.classList.contains('ar-stereo-mode');
-    const maxScale = stereo ? 0.82 : 0.95;
+    const maxScale = stereo ? 0.92 : 0.98;
     const scale = Math.min(maxScale, Math.max(0.52, (bounds.height - 24) / 390));
-    const rightR = 118;
-    const leftR = 46;
-    const vertR = 118;
+    // Keep the launcher inside the tested optical-safe envelope.  Its anchor
+    // retains the original reach/smoothing geometry so a hand near an eye edge
+    // does not make the menu feel as if it is lagging behind it.
+    const rightR = 142;
+    const leftR = 54;
+    const vertR = 142;
     const defaultY = bounds.top + bounds.height * 0.5;
     const targetY = palmPt ? palmPt.y : defaultY;
     const centerY = clamp(targetY, bounds.top + vertR * scale + 12, bounds.bottom - vertR * scale - 12);
@@ -463,6 +484,9 @@ export function createPalmRadialMenu({
 
   function renderVisuals() {
     layer.hidden = !open;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.toggle('is-palm-menu-open', open);
+    }
     if (!open) return;
 
     const state = getState?.() || {};
@@ -485,9 +509,14 @@ export function createPalmRadialMenu({
     }
 
     const clockText = formatClock();
-    const stateText = pinned
-      ? (submenuOpen ? '📌 TẦNG 2' : '📌 GHIM')
-      : submenuOpen ? 'TẦNG 2' : state.inspecting ? 'CHI TIẾT' : 'AR MENU';
+    const hoveredEntry = hoveredId ? leftEye.sectorEls.get(hoveredId) : null;
+    const stateText = hoveredId === 'hub-pin'
+      ? (pinned ? 'BỎ GHIM' : 'GHIM MENU')
+      : hoveredEntry
+        ? hoveredEntry.sector.label
+        : pinned
+          ? (submenuOpen ? '📌 TẦNG 2' : '📌 GHIM')
+          : submenuOpen ? 'TẦNG 2' : state.inspecting ? 'CHI TIẾT' : 'AR MENU';
     const eyes = stereo ? [leftEye, rightEye] : [leftEye];
     const hubCircumference = 2 * Math.PI * (HUB_RADIUS - 3);
 
@@ -543,6 +572,15 @@ export function createPalmRadialMenu({
     }
     if (isActionDisabled(id, state)) return false;
     onClickAudio?.();
+    for (const eye of [leftEye, rightEye]) {
+      const clickedEntry = eye.sectorEls.get(id);
+      if (clickedEntry?.g) {
+        clickedEntry.g.classList.remove('is-clicked');
+        void clickedEntry.g.getBoundingClientRect?.();
+        clickedEntry.g.classList.add('is-clicked');
+        setTimeout(() => clickedEntry.g.classList.remove('is-clicked'), 260);
+      }
+    }
     if (id === 'tools' || id === 'back') {
       submenuOpen = id === 'tools';
       const underPointer = pointerRel ? hitTestPolar(pointerRel.x, pointerRel.y, state) : null;
@@ -568,7 +606,8 @@ export function createPalmRadialMenu({
     const r = Math.hypot(relX, relY);
     if (r <= HUB_RADIUS + 2) return 'hub-pin';
     let deg = Math.atan2(relY, relX) / DEG_TO_RAD;
-    if (r >= RING1_IN - 2 && r <= RING1_OUT + 6) {
+    const outerR = (submenuOpen ? RING2_OUT : RING1_OUT) + 6;
+    if (r >= RING1_IN - 2 && r <= outerR) {
       const list = submenuOpen ? ring2Sectors : ring1Sectors;
       for (const s of list) {
         if (deg >= s.startDeg - 1.5 && deg <= s.endDeg + 1.5) {
@@ -627,6 +666,9 @@ export function createPalmRadialMenu({
     prevPointerPinch = false;
     pointerRel = null;
     layer.hidden = true;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.remove('is-palm-menu-open');
+    }
   }
 
   function updateHands(hands, results, now = performance.now(), dt = 1 / 30) {

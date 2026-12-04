@@ -1,5 +1,5 @@
 import { isPinching, dist2D, handScale, GestureDebouncer } from './gestures.js';
-import { createAirGestures } from './air-gestures.js?v=2';
+import { createAirGestures } from './air-gestures.js?v=3';
 
 // Gesture state is separate from rendering so lost tracking and pose changes
 // re-anchor instead of making the model jump. All points are screen pixels.
@@ -23,6 +23,20 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
   // This latch survives resets triggered inside a button's click handler.
   let uiHeld = false;
   let uiReleaseFrames = 0;
+
+  // While a panel is being moved, the gesture must belong to the hand that
+  // started the drag.  MediaPipe may reorder two visible hands, especially
+  // when the wrist is rolled.  Keeping this screen-space anchor prevents a
+  // momentary hand-order swap from making the panel jump or release.
+  const dragHand = hands => {
+    if (!uiDrag || !smoothPointer || hands.length < 2) return hands[0];
+    return hands.reduce((closest, candidate) => {
+      const closestDistance = dist2D(project(closest[8]), smoothPointer);
+      const candidateDistance = dist2D(project(candidate[8]), smoothPointer);
+      return candidateDistance < closestDistance ? candidate : closest;
+    }, hands[0]);
+  };
+  const pinchRatio = hand => dist2D(hand[4], hand[8]) / handScale(hand);
 
   function reset({ preserveInertia = false, preservePalmMenu = false } = {}) {
     if (!preserveInertia) air.stop();
@@ -64,7 +78,10 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
     const dt = lastTime === null ? 1 / 30 : Math.max(0.001, Math.min((now - lastTime) / 1000, 0.1));
     lastTime = now;
 
-    if (palmMenu?.updateHands(hands, results, now, dt)) {
+    // A panel drag owns the hand until the user releases it.  Do not let an
+    // open-palm classifier steal the interaction simply because the wrist was
+    // tilted while pinching.
+    if (!uiDrag && palmMenu?.updateHands(hands, results, now, dt)) {
       air.stop();
       if (uiDrag) { ui?.endDrag?.(); uiDrag = false; }
       pinchTarget = null;
@@ -76,7 +93,7 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
       clear();
       return;
     }
-    const hand = hands[0];
+    const hand = dragHand(hands);
     const stillClosed = hand => dist2D(hand[4], hand[8]) / handScale(hand) < 0.48;
     if (uiHeld) {
       if (hands.some(stillClosed)) {
@@ -101,17 +118,33 @@ export function createHandControls({ project, point, grab, inspect, rotation, ro
       return;
     }
     // A wider release threshold prevents an already held part flickering loose.
-    const pinched = mode === 'PINCH' ? stillClosed(hand) : isPinching(hand);
-    const uiHit = ui?.probe(project(hand[8]));
-    const rawMode = pinchTarget && pinched ? 'PINCH'
+    // Entry remains precise, but a latched panel drag accepts a wider release
+    // envelope.  Perspective foreshortening makes a real thumb/index pinch
+    // appear farther apart when the wearer rolls the hand toward the camera.
+    // Releasing still requires three stable open frames below, so this cannot
+    // turn a brief tracking wobble into an endless drag.
+    const pinched = uiDrag
+      ? pinchRatio(hand) < 0.62
+      : mode === 'PINCH' ? stillClosed(hand) : isPinching(hand);
+    // Floating 3D hotspot tags sit over mesh centres; let pinch-drag grab the mesh
+    // underneath (quick pinch+release still inspects it), while real HUD controls block.
+    const probeBlockingUI = pt => {
+      const hit = ui?.probe(pt);
+      return hit?.element?.classList?.contains('ar-tag-item') ? null : hit;
+    };
+    const uiHit = probeBlockingUI(project(hand[8]));
+    const rawMode = uiDrag ? (pinched ? 'PINCH' : 'POINT')
+      : pinchTarget && pinched ? 'PINCH'
       : hands.length === 1 && uiHit?.blocked ? (pinched ? 'PINCH' : 'POINT')
-      : hands.length >= 2 ? airMode : pinched ? 'PINCH'
-        : airMode === 'BRAKE' ? 'BRAKE' : airMode || 'POINT';
+      : hands.length >= 2 ? airMode
+      : airMode === 'BRAKE' ? 'BRAKE'
+      : pinched ? 'PINCH'
+        : airMode || 'POINT';
     // Capture the intended target at the first close frame, before the index
     // fingertip shifts toward the thumb. The debouncer still confirms pinch.
     if (rawMode === 'PINCH' && mode !== 'PINCH' && !pendingAim) {
       pendingAim = { ...(smoothPointer || project(hand[8])) };
-      const hit = ui?.probe(pendingAim);
+      const hit = probeBlockingUI(pendingAim);
       pendingUI = hit?.blocked ? hit : null;
     } else if (rawMode !== 'PINCH' && mode !== 'PINCH') {
       pendingAim = pendingUI = null;

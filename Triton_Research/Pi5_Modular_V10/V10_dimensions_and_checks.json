@@ -1,0 +1,164 @@
+{
+  "revision": "V10 — Modular 2-Part Longitudinal Pi 5 Mount + High-Clearance HDMI Arch + Cable Wall",
+  "units": "mm",
+  "datum": "Z=0 is upper face of unchanged Triton Top Cover",
+  "bridge_clear_underside_z_mm": 38.0,
+  "mating_plane_z_mm": 43.0,
+  "case_orig_floor_z_mm": 45.0,
+  "case_top_rim_z_mm": 70.0,
+  "lower_arch_inner_clear_x_mm": [
+    21.5,
+    143.5
+  ],
+  "right_hdmi_window_y_mm": [
+    9.0,
+    40.0
+  ],
+  "right_cable_wall_x_mm": [
+    128.0,
+    133.0
+  ],
+  "right_cable_slot_yz_mm": {
+    "y": [
+      10.5,
+      38.5
+    ],
+    "z": [
+      28.5,
+      40.0
+    ],
+    "size_mm": [
+      28.0,
+      11.5
+    ]
+  },
+  "microSD_window_mm": {
+    "width": 24.0,
+    "height_from_case_bottom": 11.0,
+    "depth": 10.0,
+    "corner_r": 2.5
+  },
+  "triton_cover_holes_mm": [
+    [
+      3.6,
+      4.0
+    ],
+    [
+      161.4,
+      4.0
+    ],
+    [
+      3.6,
+      45.0
+    ],
+    [
+      161.4,
+      45.0
+    ]
+  ],
+  "modular_m3_joint_centres_mm": [
+    [
+      45.0,
+      4.0
+    ],
+    [
+      120.0,
+      4.0
+    ],
+    [
+      45.0,
+      45.0
+    ],
+    [
+      120.0,
+      45.0
+    ]
+  ],
+  "fasteners_needed": [
+    "4x M2/M2.5 (existing/longer Triton Top Cover corner screws)",
+    "4x M3x8 mm pan/socket head screws (Part B -> Part A)",
+    "4x M3 standard hex nuts (dropped into Part A underside hex traps)"
+  ],
+  "checks": {
+    "partA_partB_overlap_mm3": 0.0,
+    "inner_cavity_intrusion_mm3": 0.0009879010228048084,
+    "sd_cut_post_hits_mm3": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sd_window_blocked_mm3": 0.0,
+    "hdmi_plug_keepout_clash_mm3": 0.0,
+    "driver_board_keepout_clash_mm3": 0.0,
+    "cable_slot_blocked_mm3": 0.0
+  },
+  "exports": {
+    "V10_PartA_Bridge_Frame_ASSEMBLY": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          43.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        43.0
+      ],
+      "volume_cm3": 26.39
+    },
+    "V10_PartA_Bridge_Frame_PRINT_UPSIDEDOWN": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          43.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        43.0
+      ],
+      "volume_cm3": 26.39
+    },
+    "V10_PartB_Pi5_Case_Plus2mm_PRINT_FLAT": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          39.0,
+          -20.75,
+          0.0
+        ],
+        [
+          126.0,
+          75.75,
+          27.0
+        ]
+      ],
+      "extents_mm": [
+        87.0,
+        96.5,
+        27.0
+      ],
+      "volume_cm3": 41.67
+    }
+  }
+}

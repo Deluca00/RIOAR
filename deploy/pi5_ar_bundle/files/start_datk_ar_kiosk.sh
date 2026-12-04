@@ -26,11 +26,11 @@ exec "$CHROMIUM_BIN" \
   --use-angle=gles \
   --kiosk \
   --ozone-platform=wayland \
-  --force-device-scale-factor=1.5 \
+  --force-device-scale-factor=1.6 \
   --password-store=basic \
   --use-fake-ui-for-media-stream \
   --noerrdialogs \
   --disable-infobars \
   --disable-session-crashed-bubble \
   --remote-debugging-port=9222 \
-  'http://localhost:8000/?cam=1&stereo=1&glasses=1&top=48&grid=1' >/tmp/chromium_ar.log 2>&1
+  'http://localhost:8000/?cam=1&stereo=1&glasses=1&top=54&grid=1&imu=1&optics=wide' >/tmp/chromium_ar.log 2>&1

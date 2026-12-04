@@ -16,6 +16,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uZoom;
   uniform float uCenterOffsetX;
   uniform float uShowGrid;
+  uniform vec2 uReticleOffset;
+  uniform float uAspect;
   varying vec2 vUv;
 
   void main() {
@@ -41,12 +43,16 @@ const FRAGMENT_SHADER = /* glsl */ `
       float gridLine = max(1.0 - smoothstep(0.0, 0.035, gx), 1.0 - smoothstep(0.0, 0.035, gy));
       float edgeDist = min(min(warped.x, 1.0 - warped.x), min(warped.y, 1.0 - warped.y));
       float borderLine = 1.0 - smoothstep(0.0, 0.012, edgeDist);
-      vec2 cp = warped - vec2(0.5);
+      // The optical target must never sit over the digital twin.  Its centre
+      // is moved by the AR workspace when the projected assembly occupies the
+      // nominal optical origin; grid lines themselves remain calibrated.
+      vec2 cp = warped - (vec2(0.5) + uReticleOffset);
+      vec2 cpAspect = vec2(cp.x * max(0.4, uAspect), cp.y);
       float crossLine = max(
-        (1.0 - smoothstep(0.0, 0.006, abs(cp.x))) * step(abs(cp.y), 0.06),
-        (1.0 - smoothstep(0.0, 0.006, abs(cp.y))) * step(abs(cp.x), 0.06)
+        (1.0 - smoothstep(0.0, 0.006, abs(cpAspect.x))) * step(abs(cpAspect.y), 0.065),
+        (1.0 - smoothstep(0.0, 0.006, abs(cpAspect.y))) * step(abs(cpAspect.x), 0.065)
       );
-      float ring = 1.0 - smoothstep(0.0, 0.006, abs(length(cp) - 0.08));
+      float ring = 1.0 - smoothstep(0.0, 0.006, abs(length(cpAspect) - 0.085));
       float mask = max(max(gridLine * 0.35, borderLine * 0.9), max(crossLine, ring));
       vec3 guideColor = max(crossLine, ring) > 0.2 ? vec3(1.0, 0.85, 0.2) : vec3(0.0, 0.94, 1.0);
       col.rgb = mix(col.rgb, guideColor, mask);
@@ -74,6 +80,8 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
     centerOffset: initial.centerOffset ?? -0.08,
     swapEyes: initial.swapEyes ?? false,
     showGrid: initial.showGrid ?? false,
+    reticleOffsetX: initial.reticleOffsetX ?? 0,
+    reticleOffsetY: initial.reticleOffsetY ?? 0,
   };
 
   let rtL = null;
@@ -97,6 +105,8 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
       uZoom: { value: params.zoom },
       uCenterOffsetX: { value: 0 },
       uShowGrid: { value: params.showGrid ? 1 : 0 },
+      uReticleOffset: { value: new THREE.Vector2(params.reticleOffsetX, params.reticleOffsetY) },
+      uAspect: { value: 1.0 },
     },
   });
   const quadMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMaterial);
@@ -105,8 +115,8 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
 
   function ensureTargets(w, h) {
     const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
-    // Supersample stereo render targets to match 2K panel density and reduce edge warp blur.
-    const ss = Math.max(1.5, Math.min(2, dpr));
+    // Supersample stereo render targets on desktop HiDPI; keep 1.0x on embedded GPUs (dpr <= 1) to protect frame rate.
+    const ss = dpr <= 1.05 ? 1.0 : Math.max(1.5, Math.min(2, dpr));
     const targetW = Math.max(64, Math.floor(w * ss));
     const targetH = Math.max(64, Math.floor(h * ss));
     if (rtL && rtW === targetW && rtH === targetH) return;
@@ -142,6 +152,8 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
     quadMaterial.uniforms.uZoom.value = params.zoom;
     quadMaterial.uniforms.uCenterOffsetX.value = offsetSign * params.centerOffset;
     quadMaterial.uniforms.uShowGrid.value = params.showGrid ? 1 : 0;
+    quadMaterial.uniforms.uReticleOffset.value.set(params.reticleOffsetX || 0, params.reticleOffsetY || 0);
+    quadMaterial.uniforms.uAspect.value = viewportW / Math.max(1, viewportH);
     renderer.render(quadScene, quadCamera);
   }
 
@@ -217,5 +229,41 @@ export function createStereoWarp(renderer, scene, camera, initial = {}) {
     };
   }
 
-  return { render, setParams, getParams, screenToEyeRayInput, dispose };
+  const _tmpProj = new THREE.Vector3();
+  function projectEyeShift(eyeCam, worldPoint, halfW, h) {
+    _tmpProj.copy(worldPoint).applyMatrix4(eyeCam.matrixWorldInverse);
+    const len = _tmpProj.length();
+    if (len < 1e-6) return { dx: 0, dy: 0, cosAngle: 1 };
+    const cosAngle = -_tmpProj.z / len;
+    const denom = Math.max(0.25, -_tmpProj.z);
+    const tx = _tmpProj.x / denom;
+    const ty = _tmpProj.y / denom;
+    const tanHalfY = Math.tan(THREE.MathUtils.degToRad(eyeCam.fov / 2));
+    const tanHalfX = tanHalfY * (eyeCam.aspect || 1);
+    const wx = tx / Math.max(1e-4, tanHalfX);
+    const wy = ty / Math.max(1e-4, tanHalfY);
+    const zoom = Math.max(0.5, params.zoom || 1);
+    return {
+      dx: (halfW / (2 * zoom)) * wx,
+      dy: -(h / (2 * zoom)) * wy,
+      cosAngle,
+    };
+  }
+
+  function projectWorldPoint(worldPoint, width, height) {
+    const w = Math.max(2, width || 2);
+    const h = Math.max(2, height || 2);
+    const halfW = w / 2;
+    stereoCamera.aspect = 0.5;
+    stereoCamera.eyeSep = params.eyeSep;
+    camera.updateMatrixWorld();
+    stereoCamera.update(camera);
+    const leftCam = params.swapEyes ? stereoCamera.cameraR : stereoCamera.cameraL;
+    const rightCam = params.swapEyes ? stereoCamera.cameraL : stereoCamera.cameraR;
+    const left = projectEyeShift(leftCam, worldPoint, halfW, h);
+    const right = projectEyeShift(rightCam, worldPoint, halfW, h);
+    return { left, right, cosAngle: Math.max(left.cosAngle, right.cosAngle) };
+  }
+
+  return { render, setParams, getParams, screenToEyeRayInput, projectWorldPoint, dispose };
 }

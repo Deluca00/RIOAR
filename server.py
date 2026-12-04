@@ -293,6 +293,21 @@ class ARDigitalTwinServer(http.server.SimpleHTTPRequestHandler):
             })
             return
 
+        if parsed.path == '/api/imu/state':
+            self.send_json(200, {
+                "available": False,
+                "connected": False,
+                "chip": "NONE",
+                "bus": None,
+                "addr": None,
+                "hz": 0,
+                "sample_seq": 0,
+                "quat": [0, 0, 0, 1],
+                "euler_deg": [0, 0, 0],
+                "error": "Desktop host without Pi I2C MPU-6050",
+            })
+            return
+
         # 2. CAD Metadata API: GET /api/parts
         if parsed.path in ('/api/parts', '/api/parts/'):
             try:

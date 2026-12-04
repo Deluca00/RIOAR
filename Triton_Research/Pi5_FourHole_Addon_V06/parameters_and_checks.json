@@ -1,0 +1,85 @@
+{
+  "original_hole_centres": [
+    [
+      3.6,
+      4.0
+    ],
+    [
+      161.4,
+      4.0
+    ],
+    [
+      3.6,
+      45.0
+    ],
+    [
+      161.4,
+      45.0
+    ]
+  ],
+  "foot_hole_d": 2.4,
+  "foot_thickness": 3.0,
+  "deck_bottom_H": 35.0,
+  "deck_thickness": 3.0,
+  "deck_bounds_xy": [
+    [
+      35.0,
+      -8.0
+    ],
+    [
+      130.0,
+      70.0
+    ]
+  ],
+  "rib_total_depth": 10.0,
+  "pi_holes": [
+    [
+      43.5,
+      3.0
+    ],
+    [
+      101.5,
+      3.0
+    ],
+    [
+      43.5,
+      52.0
+    ],
+    [
+      101.5,
+      52.0
+    ]
+  ],
+  "pi_spacer_height": 6.0,
+  "pi_spacer_OD": 6.0,
+  "pi_hole_d": 2.4,
+  "cable_notch_xy": [
+    [
+      68.0,
+      56.0
+    ],
+    [
+      94.0,
+      70.0
+    ]
+  ],
+  "guide_wall_height": 8.0,
+  "guide_wall_thickness": 2.0,
+  "datum": "z=0 at existing Top Cover upper face; original STL top is z=5",
+  "status": "PROTOTYPE ONLY; four-hole pattern measured; H/cable/fasteners/full assembly unverified",
+  "mesh_volume_mm3": 38334.473779043685,
+  "watertight": true,
+  "connected_bodies": 1,
+  "mesh_bounds": [
+    [
+      -1.399999976158142,
+      -8.0,
+      0.0
+    ],
+    [
+      166.39999389648438,
+      70.0,
+      46.0
+    ]
+  ]
+}

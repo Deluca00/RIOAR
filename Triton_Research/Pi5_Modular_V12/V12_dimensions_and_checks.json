@@ -1,0 +1,196 @@
+{
+  "revision": "V12 — Mirrored Left/Right Orientation (-X HDMI Side Matches Photo 3 Right)",
+  "units": "mm",
+  "datum": "Z=0 upper face of Top Cover.stl; Y=0 Rear/Forehead; Y=55 Front/LCD; +X Photo-3 Left; -X Photo-3 Right (HDMI/USB)",
+  "bridge_clear_underside_z_mm": 41.0,
+  "mating_plane_z_mm": 46.0,
+  "case_orig_floor_z_mm": 48.0,
+  "case_top_rim_z_mm": 73.0,
+  "triton_foot_holes_mm": {
+    "centres": [
+      [
+        3.6,
+        4.0
+      ],
+      [
+        161.4,
+        4.0
+      ],
+      [
+        3.6,
+        45.0
+      ],
+      [
+        161.4,
+        45.0
+      ]
+    ],
+    "diameter_mm": 2.9,
+    "screw": "M2.5 (Top Cover Ø2.70 with Ø5.23 counterbore)"
+  },
+  "modular_m3_joints_mm": {
+    "centres": [
+      [
+        45.0,
+        4.0
+      ],
+      [
+        120.0,
+        4.0
+      ],
+      [
+        45.0,
+        45.0
+      ],
+      [
+        120.0,
+        45.0
+      ]
+    ],
+    "partB_hole_mm": 3.4,
+    "partA_hole_mm": 3.3,
+    "hex_trap_af_mm": 5.75
+  },
+  "hdmi_side_open_bay_y_mm": [
+    16.0,
+    50.0
+  ],
+  "hdmi_side_base_runner_x_mm": [
+    -1.4,
+    14.0
+  ],
+  "hdmi_side_base_runner_z_mm": [
+    0.0,
+    3.5
+  ],
+  "plus_x_base_runner_x_mm": [
+    151.0,
+    166.4
+  ],
+  "plus_x_base_runner_z_mm": [
+    0.0,
+    3.5
+  ],
+  "plus_x_leg_y_spans_mm": [
+    [
+      -1.0,
+      13.0
+    ],
+    [
+      36.0,
+      50.0
+    ]
+  ],
+  "partB_world_bounds_mm": {
+    "x": [
+      50.0,
+      115.0
+    ],
+    "y": [
+      0.0,
+      96.5
+    ],
+    "z": [
+      46.0,
+      73.0
+    ]
+  },
+  "partB_rotation_deg": 90,
+  "microSD_window_mm": {
+    "location": "Front +Y=96.5 (open through bottom floor)",
+    "x_world": [
+      75.7,
+      89.4
+    ],
+    "width": 13.7,
+    "height_from_case_bottom": 7.6,
+    "depth": 10.0,
+    "top_corner_r": 0.6
+  },
+  "checks": {
+    "partA_partB_overlap_mm3": 0.0,
+    "driver_mount_stl_clash_mm3": 0.0,
+    "driver_pcb_clash_mm3": 0.0,
+    "hdmi_plug_mesh_clash_mm3": 0.0,
+    "usb_plug_mesh_clash_mm3": 0.0,
+    "hdmi_usb_keepout_clash_mm3": 0.0,
+    "inner_cavity_intrusion_mm3": 6.46198307663326e-05,
+    "sd_cut_post_hits_mm3": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sd_window_blocked_mm3": 0.0,
+    "power_button_separator_mm3": 4.48,
+    "hdmi_side_underbeam_open_clash_mm3": 0.0
+  },
+  "exports": {
+    "V12_PartA_Bridge_Frame_ASSEMBLY": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          46.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        46.0
+      ],
+      "volume_cm3": 34.68
+    },
+    "V12_PartA_Bridge_Frame_PRINT_UPSIDEDOWN": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          46.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        46.0
+      ],
+      "volume_cm3": 34.68
+    },
+    "V12_PartB_Pi5_Case_Plus2mm_PRINT_FLAT": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          39.0,
+          -1.5,
+          0.0
+        ],
+        [
+          126.0,
+          96.5,
+          27.0
+        ]
+      ],
+      "extents_mm": [
+        87.0,
+        98.0,
+        27.0
+      ],
+      "volume_cm3": 42.43
+    }
+  }
+}

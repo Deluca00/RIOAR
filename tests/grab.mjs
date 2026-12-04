@@ -94,7 +94,9 @@ export async function testGrab(page) {
   assert(loss.enabled);
   assert.equal(loss.held, undefined);
   assert.equal(loss.selected, undefined);
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-reset-parts');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   assert(await page.evaluate(() => app.modelParts.every(m => m.position.equals(m.userData.originalPosition))));
 
@@ -116,7 +118,9 @@ export async function testGrab(page) {
   assert.equal(detail.held, 'Base');
   assert.notDeepEqual(detail.after, detail.before);
   assert.deepEqual(detail.afterCamera, detail.camera);
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-reset-parts');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !app.view.animating);

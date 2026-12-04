@@ -1,0 +1,186 @@
+{
+  "revision": "V11 — Corrected Orientation + Ø2.9mm M2.5 Holes + Open HDMI Bay + Driver PCB Model",
+  "units": "mm",
+  "datum": "Z=0 is upper face of Top Cover.stl; Y=0 is Rear/Forehead V-notch; Y=55 is Front/LCD",
+  "bridge_clear_underside_z_mm": 41.0,
+  "mating_plane_z_mm": 46.0,
+  "case_orig_floor_z_mm": 48.0,
+  "case_top_rim_z_mm": 73.0,
+  "triton_foot_holes_mm": {
+    "centres": [
+      [
+        3.6,
+        4.0
+      ],
+      [
+        161.4,
+        4.0
+      ],
+      [
+        3.6,
+        45.0
+      ],
+      [
+        161.4,
+        45.0
+      ]
+    ],
+    "diameter_mm": 2.9,
+    "screw": "M2.5 (Top Cover Ø2.70 with Ø5.23 counterbore)"
+  },
+  "modular_m3_joints_mm": {
+    "centres": [
+      [
+        45.0,
+        4.0
+      ],
+      [
+        120.0,
+        4.0
+      ],
+      [
+        45.0,
+        45.0
+      ],
+      [
+        120.0,
+        45.0
+      ]
+    ],
+    "partB_hole_mm": 3.4,
+    "partA_hole_mm": 3.3,
+    "hex_trap_af_mm": 5.75
+  },
+  "right_hdmi_open_bay_y_mm": [
+    16.0,
+    50.0
+  ],
+  "right_base_runner_z_mm": [
+    0.0,
+    3.5
+  ],
+  "right_cable_wall_x_mm": [
+    128.0,
+    133.0
+  ],
+  "right_cable_slot_yz_mm": {
+    "y": [
+      18.0,
+      42.0
+    ],
+    "z": [
+      31.0,
+      40.5
+    ],
+    "size_mm": [
+      24.0,
+      9.5
+    ],
+    "corner_r": 3.0
+  },
+  "partB_world_bounds_mm": {
+    "x": [
+      50.0,
+      115.0
+    ],
+    "y": [
+      0.0,
+      96.5
+    ],
+    "z": [
+      46.0,
+      73.0
+    ]
+  },
+  "microSD_window_mm": {
+    "width": 24.0,
+    "height_from_case_bottom": 11.0,
+    "depth": 10.0,
+    "corner_r": 2.5
+  },
+  "checks": {
+    "partA_partB_overlap_mm3": 0.0,
+    "driver_mount_stl_clash_mm3": 0.0,
+    "driver_pcb_clash_mm3": 0.0,
+    "hdmi_plug_mesh_clash_mm3": 0.0,
+    "usb_plug_mesh_clash_mm3": 0.0,
+    "hdmi_usb_keepout_clash_mm3": 0.0,
+    "inner_cavity_intrusion_mm3": 0.0009310199010557815,
+    "sd_cut_post_hits_mm3": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sd_window_blocked_mm3": 0.0,
+    "cable_slot_blocked_mm3": 0.0
+  },
+  "exports": {
+    "V11_PartA_Bridge_Frame_ASSEMBLY": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          46.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        46.0
+      ],
+      "volume_cm3": 29.85
+    },
+    "V11_PartA_Bridge_Frame_PRINT_UPSIDEDOWN": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.4,
+          -2.0,
+          0.0
+        ],
+        [
+          166.4,
+          51.0,
+          46.0
+        ]
+      ],
+      "extents_mm": [
+        167.8,
+        53.0,
+        46.0
+      ],
+      "volume_cm3": 29.85
+    },
+    "V11_PartB_Pi5_Case_Plus2mm_PRINT_FLAT": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          39.0,
+          -1.5,
+          0.0
+        ],
+        [
+          126.0,
+          96.5,
+          27.0
+        ]
+      ],
+      "extents_mm": [
+        87.0,
+        98.0,
+        27.0
+      ],
+      "volume_cm3": 41.72
+    }
+  }
+}

@@ -35,6 +35,28 @@ html, body {
 }
 
 /* 1. Camera Passthrough Video */
+.hand-recenter-badge { position:fixed;z-index:240;pointer-events:none;transform:translate(-50%,-115%);color:#fbbf24;text-align:center;font:12px monospace; }
+.hand-recenter-badge[hidden] { display:none; }
+.hand-recenter-badge strong {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:auto;
+    width:68px;
+    height:68px;
+    border:2px solid currentColor;
+    border-radius:50%;
+    font-size:34px;
+    background:
+      radial-gradient(circle, rgba(5,11,20,.92) 55%, transparent 56%),
+      conic-gradient(currentColor calc(var(--progress,0) * 360deg), rgba(0,240,255,.16) 0);
+    box-shadow:0 0 calc(6px + var(--progress,0) * 20px) currentColor;
+}
+.hand-recenter-badge span { display:block;margin-top:4px;padding:4px 8px;background:rgba(5,11,20,.88);border:1px solid currentColor;white-space:nowrap; }
+.hand-recenter-badge[data-phase="holding"] { color:#fbbf24; }
+.hand-recenter-badge[data-phase="fired"] { color:#77ffbb; }
+.hand-recenter-badge[data-phase="unavailable"] { color:#ff4d6d; }
+#marker-heading-status { display:block;max-width:230px;font:11px monospace;color:#ffb800;padding:6px; }
 #ar-camera-feed {
     position: fixed;
     top: 0;
@@ -85,9 +107,14 @@ body.ar-stereo-mode #hand-skeleton-canvas {
 .spatial-cursor {
     position: fixed;
     pointer-events: none;
-    z-index: 190;
+    z-index: 230;
     transform: translate(-50%, -50%);
-    transition: opacity 0.15s ease;
+    transition: opacity 0.14s ease, transform 0.08s ease;
+}
+.spatial-cursor--right { display: none; }
+body.ar-stereo-mode .spatial-cursor--right { display: block; }
+body.ar-stereo-mode .spatial-cursor {
+    transform: translate(-50%, -50%) scale(0.84);
 }
 
 .spatial-cursor.hidden {
@@ -137,12 +164,18 @@ body.ar-stereo-mode #hand-skeleton-canvas {
 .spatial-cursor.grabbing .cursor-label { border-color: #38e6aa; color: #38e6aa; }
 .spatial-cursor.over-ui .cursor-ring { border-style: solid; animation: none; }
 .spatial-cursor.dwelling .cursor-ring {
-    background: conic-gradient(var(--amber) calc(var(--dwell, 0) * 360deg), rgba(0, 240, 255, 0.12) 0);
-    border-color: var(--amber);
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--amber);
+    background: conic-gradient(var(--amber) calc(var(--dwell, 0) * 360deg), rgba(0, 240, 255, 0.14) 0);
+    -webkit-mask: radial-gradient(circle, transparent 12px, #000 13px);
+    mask: radial-gradient(circle, transparent 12px, #000 13px);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.65);
+    animation: none;
 }
-.hand-hover { outline: 2px solid var(--cyan-glow); outline-offset: 3px; }
-.hand-hover:disabled { outline-color: var(--text-dim); }
-.hand-clicked { box-shadow: 0 0 22px var(--gold-accent) !important; }
+.hand-hover { outline: 2px solid var(--cyan-glow); outline-offset: 2px; box-shadow: 0 0 14px rgba(0, 240, 255, 0.35); transition: outline-color .14s ease, box-shadow .14s ease, transform .14s ease; }
+.hand-hover:disabled { outline-color: var(--text-dim); box-shadow: none; }
+.hand-clicked { box-shadow: 0 0 24px var(--gold-accent), inset 0 0 12px rgba(251, 191, 36, 0.35) !important; transform: scale(0.96); }
 
 .cursor-label {
     position: absolute;
@@ -660,8 +693,10 @@ body.ar-stereo-mode #hand-skeleton-canvas {
 .ar-top-bar { flex-wrap: wrap; gap: 10px; }
 .action-buttons { flex-wrap: wrap; }
 .status-center { flex-wrap: wrap; }
-#pill-gesture { width: 300px; flex: 0 0 300px; }
-#label-gesture { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pill-gesture,
+.ar-gesture-pill { flex: 1 1 270px; max-width: 100%; min-width: 0; }
+#label-gesture,
+.ar-gesture-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-btn:disabled { opacity: 0.45; cursor: wait; }
 .hud-btn.active {
     color: #8af9ff;
@@ -705,6 +740,45 @@ body.ar-stereo-mode #hand-skeleton-canvas {
 .device-card-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px; }
 .device-card-tags span { padding: 3px 6px; border: 1px solid rgba(0, 240, 255, 0.22); border-radius: 3px; color: var(--text-dim); font-size: 11px; }
 .library-empty { grid-column: 1 / -1; padding: 30px; text-align: center; border: 1px dashed rgba(148, 163, 184, 0.45); border-radius: 8px; color: var(--text-dim); }
+.library-scroll-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
+.library-scroll-btn {
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 10px;
+}
+.optics-slider-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.optics-slider-ctrl input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.optics-step-btn {
+    width: 24px;
+    height: 22px;
+    flex: 0 0 24px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 3px;
+    background: rgba(3, 18, 30, 0.9);
+    color: var(--cyan-glow);
+    font: 700 13px/1 monospace;
+    cursor: pointer;
+    transition: border-color .12s ease, background .12s ease, transform .1s ease;
+}
+.optics-step-btn:hover, .optics-step-btn.hand-hover {
+    border-color: var(--cyan-glow);
+    background: rgba(0, 240, 255, 0.22);
+}
 .library-import-note { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding: 12px; border-left: 3px solid #a78bfa; background: rgba(167, 139, 250, 0.08); color: var(--text-dim); }
 .library-import-note strong { color: #d8c9ff; font: 700 10px var(--font-heading); letter-spacing: 1px; }
 .library-import-note code { color: var(--cyan-glow); font-family: monospace; }
@@ -1181,13 +1255,14 @@ body.ar-glasses-mode .tag-code {
 }
 .ar-cal-grid__crosshair {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    top: calc(50% + var(--cal-reticle-y, 0px));
+    left: calc(50% + var(--cal-reticle-x, 0px));
     width: 44px;
     height: 44px;
     transform: translate(-50%, -50%);
     border: 2px solid var(--cyan-glow);
     border-radius: 50%;
+    transition: left .18s ease-out, top .18s ease-out;
 }
 .ar-cal-grid__crosshair::before,
 .ar-cal-grid__crosshair::after {
@@ -1195,6 +1270,9 @@ body.ar-glasses-mode .tag-code {
     position: absolute;
     background: var(--amber);
 }
+/* Stereo's calibration target is rendered inside the optical-warp shader,
+   once per eye.  Do not stack a second DOM target on top of it. */
+body.ar-stereo-mode .ar-cal-grid__crosshair { display: none; }
 .ar-cal-grid__crosshair::before {
     left: 50%;
     top: -12px;
@@ -1955,6 +2033,43 @@ body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-desc { font-size: 11px
 body.ar-stereo-mode .guide-tip,
 body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-tip { font-size: 10px; line-height: 1.3; padding: 5px 8px; }
 
+/* The icon legend is a reference card, not an illustration: give it the full
+   eye card so labels stay readable through the reflector. */
+body.ar-glasses-mode.has-top-offset .guide-body.guide-catalog-layout,
+body.ar-stereo-mode .guide-body.guide-catalog-layout,
+body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-body.guide-catalog-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 8px;
+}
+body.ar-glasses-mode.has-top-offset .guide-body.guide-catalog-layout .guide-title,
+body.ar-stereo-mode .guide-body.guide-catalog-layout .guide-title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 17px;
+}
+body.ar-glasses-mode.has-top-offset .guide-body.guide-catalog-layout .guide-visual,
+body.ar-stereo-mode .guide-body.guide-catalog-layout .guide-visual,
+body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-body.guide-catalog-layout .guide-visual {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    height: min(29vh, 190px);
+    min-height: 138px;
+    padding: 8px 10px;
+}
+body.ar-glasses-mode.has-top-offset .guide-body.guide-catalog-layout .guide-desc,
+body.ar-stereo-mode .guide-body.guide-catalog-layout .guide-desc {
+    display: none;
+}
+body.ar-glasses-mode.has-top-offset .guide-body.guide-catalog-layout .guide-tip,
+body.ar-stereo-mode .guide-body.guide-catalog-layout .guide-tip {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 11px;
+}
+
 @media (max-width: 900px) {
     body.ar-glasses-mode.has-top-offset .device-library,
     body.ar-glasses-mode.has-top-offset .guide-modal { padding-left: 7vw; padding-right: 7vw; }
@@ -2021,6 +2136,37 @@ body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-tip { font-size: 10px;
     font-size: 11px;
     padding: 6px 8px;
 }
+.imu-cal-box {
+    border-top: 1px solid rgba(96, 165, 250, 0.25);
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.imu-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10.5px;
+    color: #93c5fd;
+}
+.imu-cal-status {
+    font-family: monospace;
+    color: #34d399;
+    font-size: 10px;
+    text-align: right;
+}
+.imu-cal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.imu-cal-actions .hud-btn {
+    min-height: 32px;
+    font-size: 10px;
+    padding: 4px 6px;
+}
 
 /* ========================================================
    TWO-EYE HUD COMPOSITION
@@ -2030,6 +2176,46 @@ body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-tip { font-size: 10px;
    combiner. The original is the interactive left-eye source; its clone relays
    actions back to it from the right eye.
    ======================================================== */
+#spatial-left-stage,
+#spatial-right-stage {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+#spatial-left-stage { z-index: 95; }
+#spatial-right-stage { z-index: 94; }
+#spatial-left-stage > * { pointer-events: auto; }
+body.ar-stereo-mode #spatial-left-stage {
+    clip-path: inset(var(--ar-top-offset, 0vh) 50vw 0 0);
+}
+body.ar-stereo-mode #spatial-right-stage {
+    clip-path: inset(var(--ar-top-offset, 0vh) 0 0 50vw);
+}
+
+/* World-Locked Spatial UI: ENTIRE system anchors in 3D space (zero face-glued HUD) */
+body.ar-spatial-anchored #spatial-left-stage > *:not(.ar-hud-frame):not(.hidden):not([hidden]),
+body.ar-spatial-anchored #webgl-container > #detail-tools:not(.hidden):not([hidden]) {
+    translate: var(--ar-eye-shift-l-x, 0px) var(--ar-eye-shift-l-y, 0px);
+    opacity: var(--ar-space-opacity, 1);
+    transition: opacity 0.16s ease;
+    will-change: translate, opacity;
+}
+body.ar-spatial-anchored #spatial-right-stage > .stereo-hud-mirror > *:not(.hidden):not([hidden]) {
+    translate: var(--ar-eye-shift-r-x, 0px) var(--ar-eye-shift-r-y, 0px);
+    opacity: var(--ar-space-opacity, 1);
+    transition: opacity 0.16s ease;
+    will-change: translate, opacity;
+}
+body.ar-spatial-anchored .ar-hud-frame {
+    display: none !important;
+}
+body.ar-spatial-anchored.ar-spatial-away #spatial-left-stage > *,
+body.ar-spatial-anchored.ar-spatial-away #spatial-right-stage > .stereo-hud-mirror > *,
+body.ar-spatial-anchored.ar-spatial-away #webgl-container > #detail-tools {
+    visibility: hidden;
+    pointer-events: none !important;
+}
+
 .stereo-hud-mirror {
     position: fixed;
     inset: 0;
@@ -2038,30 +2224,31 @@ body.ar-glasses-mode.has-top-offset.ar-stereo-mode .guide-tip { font-size: 10px;
 }
 .stereo-hud-mirror > * { pointer-events: auto; }
 
-body.ar-glasses-mode.ar-stereo-mode > .ar-top-bar,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-top-bar,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--top-bar > .ar-top-bar {
-    top: calc(var(--ar-top-offset, 0px) + 9px);
+    top: calc(var(--ar-top-offset, 0px) + 10px);
     right: auto;
-    width: min(34vw, 500px);
-    max-width: 34vw;
-    transform: translateX(-50%) translate(var(--stereo-top-bar-x, 0px), var(--stereo-top-bar-y, 0px)) scale(.72);
+    width: min(39vw, 560px);
+    max-width: 39vw;
+    padding: 5px 10px;
+    transform: translateX(-50%) translate(var(--stereo-top-bar-x, 0px), var(--stereo-top-bar-y, 0px)) scale(.70);
     transform-origin: top center;
 }
-body.ar-glasses-mode.ar-stereo-mode > .ar-top-bar { left: var(--ar-eye-left, 29vw); }
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-top-bar { left: var(--ar-eye-left, 29vw); }
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--top-bar > .ar-top-bar { left: var(--ar-eye-right, 71vw); }
 
-body.ar-glasses-mode.ar-stereo-mode > .telemetry-rail,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .telemetry-rail,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--telemetry > .telemetry-rail {
-    top: calc(var(--ar-top-offset, 0px) + 78px);
+    top: calc(var(--ar-top-offset, 0px) + 124px);
     right: auto;
     width: 174px;
     transform: translate(var(--stereo-telemetry-x, 0px), var(--stereo-telemetry-y, 0px)) scale(.72);
     transform-origin: top left;
 }
-body.ar-glasses-mode.ar-stereo-mode > .telemetry-rail { left: calc(var(--ar-eye-left, 29vw) - 15vw); }
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .telemetry-rail { left: calc(var(--ar-eye-left, 29vw) - 15vw); }
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--telemetry > .telemetry-rail { left: calc(var(--ar-eye-right, 71vw) - 15vw); }
 
-body.ar-glasses-mode.ar-stereo-mode > .action-buttons,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .action-buttons,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--dock > .action-buttons {
     top: calc(var(--ar-top-offset, 0px) + 24vh);
     right: auto;
@@ -2070,9 +2257,9 @@ body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--dock > .action-buttons {
     transform: translate(var(--stereo-dock-x, 0px), var(--stereo-dock-y, 0px)) translateY(-50%) scale(.74);
     transform-origin: center left;
 }
-body.ar-glasses-mode.ar-stereo-mode > .action-buttons { left: 4vw; }
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .action-buttons { left: 4vw; }
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--dock > .action-buttons { left: 54vw; }
-body.ar-glasses-mode.ar-stereo-mode > .action-buttons .hud-tools-menu,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .action-buttons .hud-tools-menu,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--dock > .action-buttons .hud-tools-menu {
     left: calc(100% + 9px) !important;
     right: auto !important;
@@ -2082,7 +2269,7 @@ body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--dock > .action-buttons .
     max-height: calc(100vh - var(--ar-top-offset, 0px) - 18px);
 }
 
-body.ar-glasses-mode.ar-stereo-mode > .ar-bottom-bar,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-bottom-bar,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--bottom-bar > .ar-bottom-bar {
     left: auto;
     right: auto;
@@ -2091,7 +2278,7 @@ body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--bottom-bar > .ar-bottom-
     transform: translateX(-50%) translate(var(--stereo-bottom-bar-x, 0px), var(--stereo-bottom-bar-y, 0px)) scale(.72);
     transform-origin: bottom center;
 }
-body.ar-glasses-mode.ar-stereo-mode > .ar-bottom-bar { left: var(--ar-eye-left, 29vw); }
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-bottom-bar { left: var(--ar-eye-left, 29vw); }
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--bottom-bar > .ar-bottom-bar { left: var(--ar-eye-right, 71vw); }
 
 body.ar-stereo-mode #webgl-container > #detail-tools,
@@ -2113,79 +2300,106 @@ body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--detail-tools > .detail-t
     left: var(--ar-eye-right, 71vw);
 }
 
-body.ar-stereo-mode > .cad-panel,
-body.ar-stereo-mode.inspecting > .cad-panel,
-body.ar-stereo-mode.has-top-offset > .cad-panel,
-body.ar-stereo-mode.has-top-offset.inspecting > .cad-panel,
+body.ar-stereo-mode #spatial-left-stage > .cad-panel,
+body.ar-stereo-mode.inspecting #spatial-left-stage > .cad-panel,
+body.ar-stereo-mode.has-top-offset #spatial-left-stage > .cad-panel,
+body.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .cad-panel,
 body.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode.inspecting > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .cad-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode.inspecting #spatial-left-stage > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset #spatial-left-stage > .cad-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .cad-panel,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
     position: fixed;
-    top: calc(var(--ar-top-offset, 0px) + 10vh + 44px) !important;
-    left: calc(var(--ar-eye-left, 29vw) + 12vw);
+    top: calc(var(--ar-top-offset, 0px) + 7vh + 34px) !important;
+    left: calc(var(--ar-eye-left, 29vw) + 12.5vw);
     right: auto !important;
     bottom: auto !important;
-    width: min(19vw, 240px);
-    max-width: 19.5vw;
-    max-height: calc((100vh - var(--ar-top-offset, 0px) - 20vh - 50px) / 0.82) !important;
-    padding: 9px 10px;
-    transform: translateX(-50%) translate(var(--stereo-inspection-x, 0px), var(--stereo-inspection-y, 0px)) scale(.82) !important;
+    width: min(17.5vw, 224px);
+    max-width: 18vw;
+    max-height: calc((100vh - var(--ar-top-offset, 0px) - 8vh - 40px) / 0.70) !important;
+    padding: 7px 9px;
+    transform: translateX(-50%) translate(var(--stereo-inspection-x, 0px), var(--stereo-inspection-y, 0px)) scale(.70) !important;
     transform-origin: top center !important;
     scrollbar-width: thin;
     scrollbar-color: rgba(0, 240, 255, .45) rgba(2, 12, 20, .6);
+    animation: hudPanelReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 body.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel {
-    left: calc(var(--ar-eye-right, 71vw) + 12vw);
+    left: calc(var(--ar-eye-right, 71vw) + 12.5vw);
 }
 
-body.ar-stereo-mode .cad-panel::-webkit-scrollbar { width: 4px; }
-body.ar-stereo-mode .cad-panel::-webkit-scrollbar-track { background: rgba(2, 12, 20, .6); }
-body.ar-stereo-mode .cad-panel::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, .45); }
+body.ar-stereo-mode .cad-panel.hidden,
+body.ar-stereo-mode .stereo-hud-mirror--inspection > .cad-panel.hidden {
+    display: none !important;
+}
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar,
+body.ar-stereo-mode .library-grid::-webkit-scrollbar,
+body.ar-stereo-mode .library-panel::-webkit-scrollbar { width: 4px; }
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar-track,
+body.ar-stereo-mode .library-grid::-webkit-scrollbar-track,
+body.ar-stereo-mode .library-panel::-webkit-scrollbar-track { background: rgba(2, 12, 20, .6); }
+body.ar-stereo-mode .cad-panel::-webkit-scrollbar-thumb,
+body.ar-stereo-mode .library-grid::-webkit-scrollbar-thumb,
+body.ar-stereo-mode .library-panel::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, .45); border-radius: 3px; }
+body.ar-stereo-mode .library-grid,
+body.ar-stereo-mode .library-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 240, 255, .45) rgba(2, 12, 20, .6);
+}
 
-body.ar-stereo-mode .cad-panel .cad-header { padding-bottom: 5px; margin-bottom: 6px; }
-body.ar-stereo-mode .cad-panel .spec-title { font-size: 13px; line-height: 1.2; }
-body.ar-stereo-mode .cad-panel .spec-code { font-size: 9px; }
-body.ar-stereo-mode .cad-panel .diagnostic-readout { margin: 7px 0 6px; padding: 6px; }
-body.ar-stereo-mode .cad-panel #vibration-scope { height: 38px; }
-body.ar-stereo-mode .cad-panel .diagnostic-metrics { margin-top: 5px; gap: 3px; }
-body.ar-stereo-mode .cad-panel .diagnostic-readout p { margin-top: 5px; font-size: 8.5px; line-height: 1.35; }
-body.ar-stereo-mode .cad-panel .cad-meta-details { margin-top: 5px; }
-body.ar-stereo-mode .cad-panel .cad-meta-details summary { padding: 5px 1px; font-size: 9px; }
+body.ar-stereo-mode .cad-panel .cad-header { padding-bottom: 4px; margin-bottom: 4px; }
+body.ar-stereo-mode .cad-panel .spec-title { font-size: 12px; line-height: 1.15; }
+body.ar-stereo-mode .cad-panel .spec-code { font-size: 8.5px; }
+body.ar-stereo-mode .cad-panel .diagnostic-readout { margin: 5px 0 4px; padding: 5px 6px; }
+body.ar-stereo-mode .cad-panel #vibration-scope { height: 28px; }
+body.ar-stereo-mode .cad-panel .diagnostic-metrics { margin-top: 4px; gap: 3px; }
+body.ar-stereo-mode .cad-panel .diagnostic-readout p { margin-top: 3px; font-size: 8px; line-height: 1.25; }
+body.ar-stereo-mode .cad-panel .cad-meta-details { margin-top: 4px; }
+body.ar-stereo-mode .cad-panel .cad-meta-details summary { padding: 4px 1px; font-size: 8.5px; }
 body.ar-stereo-mode .cad-panel .spec-desc,
-body.ar-stereo-mode .cad-panel .inspection-help { font-size: 9.5px; line-height: 1.35; margin-top: 5px; }
+body.ar-stereo-mode .cad-panel .inspection-help { font-size: 9px; line-height: 1.28; margin-top: 4px; }
 
-body.ar-stereo-mode > .ar-optics-panel,
-body.ar-stereo-mode > .ar-optics-panel:not([hidden]),
-body.ar-stereo-mode.has-top-offset > .ar-optics-panel,
-body.ar-stereo-mode.has-top-offset > .ar-optics-panel:not([hidden]),
-body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
-body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode #spatial-left-stage > .ar-optics-panel,
+body.ar-stereo-mode #spatial-left-stage > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel:not([hidden]),
+body.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel:not([hidden]),
 body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
 body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel:not([hidden]),
-body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel:not([hidden]),
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel:not([hidden]),
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel:not([hidden]),
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel:not([hidden]),
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
 body.ar-glasses-mode.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel:not([hidden]) {
-    top: calc(var(--ar-top-offset, 0px) + 10vh + 44px) !important;
+    top: calc(var(--ar-top-offset, 0px) + 5vh + 28px) !important;
     right: auto !important;
     bottom: auto !important;
-    width: min(19vw, 232px) !important;
-    max-height: calc((100vh - var(--ar-top-offset, 0px) - 20vh - 50px) / 0.78) !important;
-    transform: translateX(-50%) translate(var(--stereo-optics-x, 0px), var(--stereo-optics-y, 0px)) scale(.78) !important;
+    width: min(20.5vw, 248px) !important;
+    max-height: calc((100vh - var(--ar-top-offset, 0px) - 6vh - 32px) / 0.63) !important;
+    padding: 7px 9px !important;
+    gap: 3px !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+    transform: translateX(-50%) translate(var(--stereo-optics-x, 0px), var(--stereo-optics-y, 0px)) scale(.63) !important;
     transform-origin: top center !important;
+    animation: hudPanelReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-body.ar-stereo-mode > .ar-optics-panel,
-body.ar-stereo-mode.has-top-offset > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .ar-optics-panel {
+body.ar-stereo-mode .ar-optics-panel .optics-row { gap: 2px; font-size: 10.5px; }
+body.ar-stereo-mode .ar-optics-panel .optics-actions { gap: 4px; padding-top: 2px; }
+body.ar-stereo-mode .ar-optics-panel .optics-actions .hud-btn { min-height: 26px; font-size: 9.5px; padding: 3px 5px; }
+body.ar-stereo-mode .ar-optics-panel .imu-cal-box { padding-top: 5px; gap: 4px; }
+body.ar-stereo-mode .ar-optics-panel .imu-cal-actions { gap: 4px; }
+body.ar-stereo-mode .ar-optics-panel .imu-cal-actions .hud-btn { min-height: 26px; font-size: 9px; padding: 3px 5px; }
+body.ar-stereo-mode #spatial-left-stage > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset #spatial-left-stage > .ar-optics-panel {
     left: calc(var(--ar-eye-left, 29vw) + 11.5vw) !important;
 }
 body.ar-stereo-mode .stereo-hud-mirror--optics > .ar-optics-panel,
@@ -2195,10 +2409,10 @@ body.ar-glasses-mode.ar-stereo-mode.has-top-offset .stereo-hud-mirror--optics > 
     left: calc(var(--ar-eye-right, 71vw) + 11.5vw) !important;
 }
 /* When CAD spec inspection card shares the right edge of each eye, park Optics cleanly to the left of each eye center */
-body.ar-stereo-mode.inspecting > .ar-optics-panel,
-body.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode.inspecting > .ar-optics-panel,
-body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting > .ar-optics-panel {
+body.ar-stereo-mode.inspecting #spatial-left-stage > .ar-optics-panel,
+body.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.inspecting #spatial-left-stage > .ar-optics-panel,
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset.inspecting #spatial-left-stage > .ar-optics-panel {
     left: calc(var(--ar-eye-left, 29vw) - 9vw) !important;
 }
 body.ar-stereo-mode.inspecting .stereo-hud-mirror--optics > .ar-optics-panel,
@@ -2214,22 +2428,29 @@ body.ar-stereo-mode .optics-header {
 }
 
 /* A DOM leader line lives in screen coordinates, not in each stereo camera.
-   Hide it in paired mode rather than presenting a false, crossing depth cue. */
+   Hide DOM leader lines in paired mode, while Twin Spatial Cursor stays enabled on both eyes. */
 body.ar-stereo-mode #ar-svg-layer,
 body.ar-stereo-mode #ar-tags-layer,
-body.ar-stereo-mode .selection-pulse,
-body.ar-stereo-mode .spatial-cursor { display: none; }
+body.ar-stereo-mode .selection-pulse { display: none; }
 
-/* Keep the optical view quiet by default. The dock remains visible; status,
-   telemetry and the part index appear only through the HUD THÔNG SỐ toggle. */
-body.ar-stereo-mode:not(.stereo-readouts-visible) > .ar-top-bar,
-body.ar-stereo-mode:not(.stereo-readouts-visible) > .telemetry-rail,
-body.ar-stereo-mode:not(.stereo-readouts-visible) > .ar-bottom-bar,
+/* Keep the optical view uncluttered while keeping live status/gesture text visible
+   in the compact top strip; telemetry and the bottom part index toggle via HUD THÔNG SỐ. */
+body.ar-stereo-mode:not(.stereo-readouts-visible) #spatial-left-stage > .telemetry-rail,
+body.ar-stereo-mode:not(.stereo-readouts-visible) #spatial-left-stage > .ar-bottom-bar,
 body.ar-stereo-mode:not(.stereo-readouts-visible) > .model-status,
-body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--top-bar > .ar-top-bar,
 body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--telemetry > .telemetry-rail,
 body.ar-stereo-mode:not(.stereo-readouts-visible) .stereo-hud-mirror--bottom-bar > .ar-bottom-bar {
     display: none !important;
+}
+body.ar-stereo-mode:not(.stereo-readouts-visible) .ar-top-bar .brand-sub,
+body.ar-stereo-mode:not(.stereo-readouts-visible) .ar-top-bar .hud-meter {
+    display: none !important;
+}
+body.ar-glasses-mode.ar-stereo-mode.has-top-offset > .model-status {
+    top: calc(var(--ar-top-offset, 48vh) + 84px);
+    left: var(--ar-eye-left, 29vw);
+    transform: translateX(-50%) scale(.78);
+    max-width: 30vw;
 }
 
 /* Keep boot/scan overlay and scan reticles inside the optical eye workspaces instead of straddling the nose gap. */
@@ -2320,7 +2541,7 @@ body.ar-stereo-mode .ar-optics-panel .stereo-panel-drag-handle { top: 10px; righ
    Triton 2-Ring Concentric Palm Radial Launcher (AR Stereo + Optional Mode)
    -------------------------------------------------------------------------- */
 /* Hide the classic vertical dock permanently whenever 2-eye stereo mode is active. */
-body.ar-stereo-mode > .action-buttons,
+body.ar-stereo-mode #spatial-left-stage > .action-buttons,
 body.ar-stereo-mode .stereo-hud-mirror--dock {
     display: none !important;
 }
@@ -2417,7 +2638,7 @@ body.ar-stereo-mode .stereo-hud-mirror--dock {
 .palm-hub-clock {
     fill: #e8fcff;
     font-family: var(--font-heading, 'Orbitron', monospace);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.8px;
     text-anchor: middle;
@@ -2426,11 +2647,11 @@ body.ar-stereo-mode .stereo-hud-mirror--dock {
 }
 
 .palm-hub-state {
-    fill: #7ceeff;
+    fill: #9df4ff;
     font-family: var(--font-heading, 'Orbitron', sans-serif);
-    font-size: 7.5px;
+    font-size: 8.5px;
     font-weight: 700;
-    letter-spacing: 0.7px;
+    letter-spacing: 0.65px;
     text-anchor: middle;
     dominant-baseline: central;
     pointer-events: none;
@@ -2480,23 +2701,151 @@ body.ar-stereo-mode .stereo-hud-mirror--dock {
 }
 
 .palm-sector-icon {
-    fill: #dffaff;
-    font-size: 14px;
+    fill: #ecfbff;
+    font-size: 20px;
     font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
+    paint-order: stroke;
+    stroke: rgba(2, 10, 18, 0.92);
+    stroke-width: 1.5px;
     pointer-events: none;
+    transition: transform 0.14s ease, fill 0.14s ease;
 }
 
 .palm-sector-label {
-    fill: #bff5ff;
+    display: block;
+    fill: #b8eef8;
     font-family: var(--font-heading, 'Orbitron', sans-serif);
-    font-size: 8px;
+    font-size: 6.8px;
     font-weight: 700;
-    letter-spacing: 0.45px;
+    letter-spacing: 0.25px;
     text-anchor: middle;
     dominant-baseline: central;
+    paint-order: stroke;
+    stroke: rgba(2, 10, 18, 0.95);
+    stroke-width: 2.2px;
     pointer-events: none;
+}
+
+.palm-ring-2 .palm-sector-label {
+    font-size: 6.2px;
+    letter-spacing: 0.1px;
+}
+
+/* Twin-eye command acknowledgement.  Both eyes live inside matching spatial stages
+   so they move synchronously and stay clear of primary toolbars. */
+.ar-action-feedback {
+    position: fixed;
+    z-index: 185;
+    top: calc(var(--ar-top-offset, 0px) + 5vh + 42px);
+    width: min(15vw, 195px);
+    min-width: 140px;
+    padding: 5px 8px 6px;
+    color: #e9fdff;
+    background: rgba(3, 14, 24, .92);
+    border: 1px solid rgba(0, 240, 255, .72);
+    clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(.92);
+    pointer-events: none !important;
+    transition: opacity .14s ease, transform .14s ease;
+}
+#spatial-left-stage > .ar-action-feedback { left: var(--ar-eye-left, 29vw); }
+.stereo-hud-mirror--feedback > .ar-action-feedback { left: var(--ar-eye-right, 71vw); }
+.ar-action-feedback__state { display: block; color: var(--cyan-glow); font: 700 7.5px var(--font-heading); letter-spacing: .9px; }
+.ar-action-feedback__label { display: block; overflow: hidden; margin-top: 3px; color: #e8fdff; font: 700 7.5px/1.2 var(--font-heading); letter-spacing: .3px; text-overflow: ellipsis; white-space: nowrap; }
+.ar-action-feedback__bar { display: block; width: 0; height: 2px; margin-top: 5px; background: linear-gradient(90deg, var(--cyan-glow), #dffeff); box-shadow: 0 0 8px var(--cyan-glow); }
+.ar-action-feedback.active { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.ar-action-feedback.active .ar-action-feedback__bar { animation: actionFeedbackProgress .68s ease-out both; }
+@keyframes actionFeedbackProgress { from { width: 0; } to { width: 100%; } }
+body:not(.ar-stereo-mode) .stereo-hud-mirror--feedback { display: none; }
+
+/* GPU-light Sci-Fi AR Animations & Micro-Effects */
+@keyframes hudPanelReveal {
+    from { opacity: 0; filter: brightness(1.35); }
+    to { opacity: 1; filter: brightness(1); }
+}
+
+@keyframes palmSectorPopIn {
+    0% { opacity: 0; transform: scale(0.84); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes palmClickFlash {
+    0% { filter: brightness(1.9) drop-shadow(0 0 10px #72ffdf); }
+    100% { filter: brightness(1); }
+}
+
+@keyframes hubPinnedPulse {
+    0%, 100% { stroke-opacity: 0.92; }
+    50% { stroke-opacity: 0.45; }
+}
+
+@keyframes recenterHighPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.06); filter: brightness(1.22); }
+}
+
+@keyframes recenterFiredBurst {
+    0% { transform: scale(1.18); filter: brightness(1.6); }
+    100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes severityGlowWarn {
+    0%, 100% { border-color: rgba(251, 191, 36, 0.55); box-shadow: 0 0 14px rgba(251, 191, 36, 0.14); }
+    50% { border-color: rgba(251, 191, 36, 0.95); box-shadow: 0 0 22px rgba(251, 191, 36, 0.34); }
+}
+
+@keyframes severityGlowCrit {
+    0%, 100% { border-color: rgba(255, 0, 60, 0.62); box-shadow: 0 0 16px rgba(255, 0, 60, 0.22); }
+    50% { border-color: rgba(255, 77, 109, 1); box-shadow: 0 0 26px rgba(255, 0, 60, 0.48); }
+}
+
+.palm-radial-layer:not([hidden]) .palm-sector {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: palmSectorPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--sector-idx, 0) * 24ms);
+}
+
+.palm-sector.is-hovered {
+    transform: scale(1.04);
+}
+
+.palm-sector.is-clicked .palm-sector-bg {
+    animation: palmClickFlash 0.26s ease-out both;
+}
+
+.palm-radial-eye.is-pinned .palm-hub-bg {
+    animation: hubPinnedPulse 1.8s ease-in-out infinite;
+}
+
+body.is-palm-menu-open #spatial-left-stage > .ar-top-bar,
+body.is-palm-menu-open .stereo-hud-mirror--top-bar > .ar-top-bar,
+body.is-palm-menu-open #webgl-container > #detail-tools,
+body.is-palm-menu-open .stereo-hud-mirror--detail-tools > .detail-tools {
+    opacity: 0.38 !important;
+    transition: opacity 0.16s ease;
+}
+
+.cad-panel[data-severity="warning"]:not(.hidden) {
+    animation: severityGlowWarn 2.2s ease-in-out infinite;
+}
+.cad-panel[data-severity="critical"]:not(.hidden) {
+    animation: severityGlowCrit 1.4s ease-in-out infinite;
+}
+
+.device-library:not([hidden]) .library-panel,
+.guide-modal:not([hidden]) .guide-card {
+    animation: hudPanelReveal 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hand-recenter-badge[data-charge="high"] strong {
+    animation: recenterHighPulse 0.55s ease-in-out infinite;
+}
+.hand-recenter-badge[data-phase="fired"] strong {
+    animation: recenterFiredBurst 0.35s ease-out both;
 }
 
 .palm-sector.is-hovered .palm-sector-label,

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="style.css?v=32">
+    <link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
     <!-- 1. Real-World Camera Feed for AR Glasses Passthrough -->
@@ -56,9 +56,6 @@
         <span class="selection-pulse__label">AI COMPONENT LOCKED</span>
     </div>
     <div id="ar-cal-grid" class="ar-cal-grid" hidden aria-hidden="true">
-        <div class="ar-cal-grid__safe">
-            <span class="ar-cal-grid__badge">TRITON 2560×1440 // SAFE AREA 80%</span>
-        </div>
         <div class="ar-cal-grid__crosshair"></div>
     </div>
 
@@ -71,19 +68,16 @@
     <!-- 5. Floating AR 3D Spatial Tags Container -->
     <div id="ar-tags-layer"></div>
 
-    <!-- 6. Spatial Virtual Mouse Cursor (Bám theo ngón trỏ tay phải) -->
+    <!-- 6. Spatial Virtual Mouse Cursor (Bám theo ngón trỏ tay phải - twin stereo) -->
     <div id="spatial-cursor" class="spatial-cursor hidden">
         <div class="cursor-dot"></div>
         <div class="cursor-ring"></div>
         <div id="cursor-label" class="cursor-label">POINTER</div>
     </div>
-
-    <!-- 7. AR Glasses HUD Frame (Corner Brackets) -->
-    <div class="ar-hud-frame">
-        <div class="frame-corner top-left"></div>
-        <div class="frame-corner top-right"></div>
-        <div class="frame-corner bottom-left"></div>
-        <div class="frame-corner bottom-right"></div>
+    <div id="spatial-cursor-right" class="spatial-cursor spatial-cursor--right hidden" aria-hidden="true">
+        <div class="cursor-dot"></div>
+        <div class="cursor-ring"></div>
+        <div class="cursor-label">POINTER</div>
     </div>
 
     <!-- 7. AR Glasses Top Navigation Bar -->
@@ -105,9 +99,9 @@
                 <span class="pill-dot off"></span>
                 <span id="label-camera">CAMERA: TẮT</span>
             </div>
-            <div class="hud-pill" id="pill-gesture">
+            <div class="hud-pill ar-gesture-pill" id="pill-gesture">
                 <span class="pill-icon">✋</span>
-                <span id="label-gesture">CỬ CHỈ: CHỜ BÀN TAY</span>
+                <span id="label-gesture" class="ar-gesture-label">CỬ CHỈ: CHỜ BÀN TAY</span>
             </div>
             <div class="hud-meter">
                 <span class="meter-label">TEARDOWN:</span>
@@ -142,11 +136,15 @@
             <details class="hud-tools">
                 <summary class="hud-btn ghost">⚙ CÔNG CỤ</summary>
                 <div class="hud-tools-menu">
+                    <button id="btn-marker-heading" class="hud-btn ghost" aria-pressed="false">🧭 NEO AR: TẮT</button>
+                    <span id="marker-heading-status" role="status">MPU-6050 + Marker 0 · xoay cổ tay phải rồi giữ đầy vòng tròn để đặt gốc</span>
+                    <a class="hud-btn ghost" href="marker-0.svg" target="_blank" rel="noopener">▦ MỞ MARKER 0 ĐỂ IN</a>
                     <button id="btn-toggle-ar-glasses" class="hud-btn ghost" aria-pressed="false">🕶 AR GLASSES</button>
                     <button id="btn-toggle-cal-grid" class="hud-btn ghost" aria-pressed="false">⊞ LƯỚI CĂN KÍNH</button>
                     <button id="btn-toggle-stereo" class="hud-btn ghost" aria-pressed="false">👓 CHIA 2 MẮT</button>
                     <button id="btn-toggle-stereo-hud" class="hud-btn ghost" aria-pressed="false">ⓘ HUD THÔNG SỐ: ẨN</button>
                     <button id="btn-toggle-palm-launcher" class="hud-btn ghost" aria-pressed="false">🖐 MENU VÒNG TAY</button>
+                    <button id="btn-toggle-fast-hand" class="hud-btn ghost" aria-pressed="true" title="Ưu tiên bám tay nhanh; vẫn theo dõi đồng thời hai tay">⚡ TAY NHANH: BẬT</button>
                     <button id="btn-toggle-optics" class="hud-btn ghost" aria-pressed="false">🔭 CĂN QUANG HỌC AR</button>
                     <button id="btn-toggle-voice" class="hud-btn ghost" aria-pressed="false">🎙 GIỌNG NÓI</button>
                     <button id="btn-replay-scan" class="hud-btn ghost" disabled>⌁ AI SCAN</button>
@@ -175,6 +173,10 @@
                 <div id="library-categories" class="library-categories" aria-label="Lọc nhóm thiết bị"></div>
             </div>
             <div id="library-grid" class="library-grid" aria-live="polite"></div>
+            <div class="library-scroll-bar" aria-label="Cuộn danh sách thiết bị">
+                <button id="btn-lib-scroll-up" class="hud-btn ghost library-scroll-btn" type="button">▲ CUỘN LÊN</button>
+                <button id="btn-lib-scroll-down" class="hud-btn ghost library-scroll-btn" type="button">▼ XEM THÊM</button>
+            </div>
             <aside class="library-import-note">
                 <strong>THÊM MODEL CAD MỚI</strong>
                 <span>Đặt mỗi thiết bị trong <code>library/&lt;device-id&gt;/</code>, tạo <code>manifest.json</code>, STL cho từng part rồi đăng ký vào <code>library/index.json</code>.</span>
@@ -199,28 +201,60 @@
         </header>
         <label class="optics-row">
             <span>Độ cong AR (K1): <b id="val-optics-k1">0.45</b></span>
-            <input id="opt-k1" type="range" min="-0.80" max="1.20" step="0.02" value="0.45">
+            <div class="optics-slider-ctrl">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-k1:-0.04" aria-label="Giảm độ cong K1">−</button>
+                <input id="opt-k1" type="range" min="-0.80" max="1.20" step="0.02" value="0.45">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-k1:0.04" aria-label="Tăng độ cong K1">+</button>
+            </div>
         </label>
         <label class="optics-row">
             <span>Nghiêng gương 45°: <b id="val-optics-keystone">-0.10</b></span>
-            <input id="opt-keystone" type="range" min="-0.40" max="0.40" step="0.02" value="-0.10">
+            <div class="optics-slider-ctrl">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-keystone:-0.02" aria-label="Giảm nghiêng gương">−</button>
+                <input id="opt-keystone" type="range" min="-0.40" max="0.40" step="0.02" value="-0.10">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-keystone:0.02" aria-label="Tăng nghiêng gương">+</button>
+            </div>
         </label>
         <label class="optics-row">
             <span>Tâm 2 mắt (IPD): <b id="val-optics-offset">-0.08</b></span>
-            <input id="opt-offset" type="range" min="-0.35" max="0.35" step="0.01" value="-0.08">
+            <div class="optics-slider-ctrl">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-offset:-0.01" aria-label="Giảm IPD">−</button>
+                <input id="opt-offset" type="range" min="-0.35" max="0.35" step="0.01" value="-0.08">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-offset:0.01" aria-label="Tăng IPD">+</button>
+            </div>
         </label>
         <label class="optics-row">
             <span>Thu phóng vùng vẽ: <b id="val-optics-zoom">2.55</b></span>
-            <input id="opt-zoom" type="range" min="0.75" max="3.50" step="0.05" value="2.55">
+            <div class="optics-slider-ctrl">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-zoom:-0.05" aria-label="Thu nhỏ vùng vẽ">−</button>
+                <input id="opt-zoom" type="range" min="0.75" max="3.50" step="0.05" value="2.55">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-zoom:0.05" aria-label="Phóng to vùng vẽ">+</button>
+            </div>
         </label>
         <label class="optics-row">
             <span>Cắt mép trên (%): <b id="val-optics-top">0%</b></span>
-            <input id="opt-top" type="range" min="0" max="65" step="1" value="0">
+            <div class="optics-slider-ctrl">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-top:-2" aria-label="Giảm cắt mép trên">−</button>
+                <input id="opt-top" type="range" min="0" max="65" step="1" value="0">
+                <button type="button" class="optics-step-btn" data-opt-step="opt-top:2" aria-label="Tăng cắt mép trên">+</button>
+            </div>
         </label>
         <div class="optics-actions">
             <button id="btn-optics-grid" class="hud-btn ghost" aria-pressed="false">⊞ LƯỚI</button>
             <button id="btn-optics-swap" class="hud-btn ghost" aria-pressed="false">⇄ ĐỔI L/R</button>
             <button id="btn-optics-reset" class="hud-btn ghost">↺ RESET</button>
+        </div>
+        <div class="imu-cal-box">
+            <div class="imu-cal-head">
+                <strong>🧭 NEO AR // MPU-6050</strong>
+                <span id="val-imu-status" class="imu-cal-status">ĐANG DÒ…</span>
+            </div>
+            <div class="imu-cal-actions">
+                <button id="btn-imu-level" class="hud-btn ghost" type="button">⚖ CÂN NGANG</button>
+                <button id="btn-imu-nod" class="hud-btn ghost" type="button">↕ CÂN GẬT LÊN</button>
+                <button id="btn-imu-yaw90" class="hud-btn ghost" type="button">↻ XOAY 90°</button>
+                <button id="btn-imu-bias" class="hud-btn ghost" type="button">🎯 0 GIRO</button>
+            </div>
         </div>
     </aside>
 
@@ -329,6 +363,6 @@
     <script src="vendor/gsap.min.js"></script>
 
     <!-- Main ES Module Entry Point -->
-    <script type="module" src="app.js?v=29"></script>
+    <script type="module" src="app.js?v=64"></script>
 </body>
 </html>

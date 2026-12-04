@@ -9,7 +9,8 @@ export function createHandUI(canvas, {
   let dwellTriggered = false;
   const interactiveSelector = [
     '.action-buttons button', '.ar-top-bar button', '.ar-bottom-bar button',
-    '.cad-panel button', '.detail-tools button', '.device-library button',
+    '.cad-panel button', '.detail-tools button', '.ar-optics-panel button',
+    '.ar-optics-panel input[type="range"]', '.device-library button', '.guide-modal button',
     '.ar-tag-item[role="button"]', '[data-hand-drag]', '[role="button"]', 'button', 'summary',
   ].join(', ');
 
@@ -72,7 +73,7 @@ export function createHandUI(canvas, {
     // Disabled controls and empty regions of a visible UI panel should still
     // block model interaction, just as they do for a physical mouse click.
     const blocked = Boolean(hit && hit !== canvas && (target || hit.closest(
-      '.ar-top-bar, .ar-bottom-bar, .action-buttons, .cad-panel, .detail-tools, ' +
+      '.ar-top-bar, .ar-bottom-bar, .action-buttons, .cad-panel, .detail-tools, .ar-optics-panel, ' +
       '.gesture-guide-content, .device-library, .guide-modal, .telemetry-rail, .model-status')));
     const enabled = canUse(element);
     const label = element?.getAttribute('aria-label') || element?.textContent.trim().replace(/\s+/g, ' ') || '';

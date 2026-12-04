@@ -3,6 +3,14 @@ import { getOpenness, isPinching, isPointing } from './gestures.js';
 
 const angleDelta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
+// MediaPipe's camera-space roll is mirrored between anatomical hands in the
+// glasses passthrough view.  Keep the left-hand convention intact, but invert
+// the right wrist so a physical clockwise/counter-clockwise twist has the
+// same object-rotation direction from either hand.
+export function supportRollForSide(roll, side) {
+  return side === 'Right' ? -roll : roll;
+}
+
 // Air interaction never raycasts. Selection/pinch-grab remains in hand-controls.
 export function createAirGestures({ project, rotation, zoom, status }) {
   let previous = null;
@@ -46,13 +54,13 @@ export function createAirGestures({ project, rotation, zoom, status }) {
     coast = fling ? 1.2 : 0;
     if (!fling) stop();
   }
-  function orientation(hand, world) {
+  function orientation(hand, world, side = '') {
     const wrist = project(hand[0]);
     const middle = project(hand[9]);
     const points = world?.length >= 21 && world.every(p => [p.x, p.y, p.z].every(Number.isFinite)) ? world : hand;
     const w = points[0], m = points[9], a = points[5], b = points[17];
     // Roll uses the mirrored viewport; depth angles prefer metric world landmarks.
-    return { roll: Math.atan2(middle.x - wrist.x, wrist.y - middle.y),
+    return { roll: supportRollForSide(Math.atan2(middle.x - wrist.x, wrist.y - middle.y), side),
       pitch: Math.atan2((m.z || 0) - (w.z || 0), Math.hypot(m.x - w.x, m.y - w.y)),
       yaw: Math.atan2(((b.z || 0) - (a.z || 0)) * Math.sign(b.x - a.x || 1),
         Math.hypot(b.x - a.x, b.y - a.y)) };
@@ -75,7 +83,7 @@ export function createAirGestures({ project, rotation, zoom, status }) {
     if (nextSignature !== signature) { previous = poses = rawPoses = null; velocity = { x: 0, y: 0 }; }
     signature = nextSignature;
     if (mode === 'SUPPORT') {
-      const current = entries.map(e => orientation(e.hand, e.world));
+      const current = entries.map(e => orientation(e.hand, e.world, e.id));
       const stationary = rawPoses && current.every((pose, i) =>
         Math.hypot(...Object.keys(pose).map(axis => angleDelta(pose[axis], rawPoses[i][axis]))) < 0.002);
       if (stationary) poses = current;

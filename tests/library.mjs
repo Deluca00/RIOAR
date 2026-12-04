@@ -45,8 +45,8 @@ export async function testLibrary(page) {
     null,
     { timeout: 60000 },
   );
-  assert.equal(await page.locator('.pill-btn').count(), 12);
-  assert.equal(await page.locator('.ar-tag-item').count(), 12);
+  assert.equal(await page.locator('.pill-btn').count(), 6);
+  assert.equal(await page.locator('.ar-tag-item').count(), 6);
 
   // Restore the small reference device because the remaining interaction
   // tests address its named Base part.

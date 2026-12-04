@@ -10,13 +10,17 @@ export async function testInspection(page) {
       const { selectedPartMesh: mesh, camera, controls, renderer } = app;
       const center = mesh.geometry.boundingBox.getCenter(mesh.position.clone());
       mesh.localToWorld(center);
+      const centerScreen = center.clone().project(camera);
       return {
         selected: mesh.name,
         visible: app.modelParts.filter(m => m.visible).map(m => m.name),
         targetError: center.distanceTo(controls.target),
-        distance: camera.position.distanceTo(controls.target),
+        distance: camera.position.toArray ? camera.position.distanceTo(controls.target) : 0,
+        partScreenX: (centerScreen.x + 1) * innerWidth / 2,
         viewport: renderer.domElement.getBoundingClientRect().toJSON(),
         panel: document.querySelector('#cad-spec-panel').getBoundingClientRect().toJSON(),
+        innerW: innerWidth,
+        innerH: innerHeight,
         title: document.querySelector('#spec-part-title').textContent,
       };
     });
@@ -24,7 +28,12 @@ export async function testInspection(page) {
     assert.deepEqual(state.visible, [name]);
     assert(state.targetError < 1e-5, 'Orbit centre must be the selected part');
     assert(state.distance < overviewDistance, 'Selecting a part zooms in');
-    assert(state.viewport.right < state.panel.left, 'Information must be beside the model');
+    assert(
+      state.panel.left > state.innerW * 0.55 && state.panel.right <= state.innerW &&
+      state.panel.top >= 60 && state.panel.bottom <= state.innerH &&
+      state.partScreenX < state.panel.left,
+      'Floating CAD panel must stay beside the inspected part inside the viewport',
+    );
     assert(state.title.length > 0);
   }
   await page.screenshot({ path: 'test-results/part-detail.png' });
@@ -67,8 +76,14 @@ export async function testInspection(page) {
   const mobile = await page.evaluate(() => ({
     canvas: app.renderer.domElement.getBoundingClientRect().toJSON(),
     panel: document.querySelector('#cad-spec-panel').getBoundingClientRect().toJSON(),
+    innerW: innerWidth,
+    innerH: innerHeight,
   }));
-  assert(mobile.canvas.bottom <= mobile.panel.top, 'On phones, information is below the model');
+  assert(
+    mobile.panel.left >= 0 && mobile.panel.right <= mobile.innerW &&
+    mobile.panel.top >= 60 && mobile.panel.bottom <= mobile.innerH,
+    'On phones, the floating CAD panel must fit cleanly inside the viewport',
+  );
   await page.screenshot({ path: 'test-results/part-detail-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.waitForTimeout(750);
@@ -134,7 +149,9 @@ export async function testInspection(page) {
   assert.notDeepEqual(handMotion.moved, handMotion.start, 'Open palm rotates the actual model');
   assert.deepEqual(handMotion.stopped, handMotion.camera, 'Air rotation keeps the camera fixed');
   assert.deepEqual(handMotion.resumed, handMotion.stopped, 'No jump when tracking returns');
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.click('#btn-reset-parts');
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   await page.click('.pill-btn[data-part="Base"]');
   await page.evaluate(() => {

@@ -23,7 +23,10 @@ const record = (name, details = {}) => {
   console.log(`PASS ${name}`);
 };
 const shot = name => page.screenshot({ path: `test-results/live-kiosk/${name}.png` });
-const rect = selector => page.locator(selector).evaluate(element => {
+// Stereo mode duplicates the HUD into left/right optical stages.  Exercise the
+// interactive primary (left) copy; the secondary copy is presentation-only.
+const primary = selector => page.locator(selector).first();
+const rect = selector => primary(selector).evaluate(element => {
   const value = element.getBoundingClientRect();
   return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
 });
@@ -58,125 +61,131 @@ try {
 
   const active = await rect('#webgl-container');
   assert(active.top > 0, 'Optical top offset was not applied');
-  assertInside(await rect('.ar-top-bar'), active, 'top bar');
-  assertInside(await rect('.telemetry-rail'), active, 'telemetry rail');
-  assertInside(await rect('.action-buttons'), active, 'action dock');
-  assertInside(await rect('.ar-bottom-bar'), active, 'part index');
+  // Palm-launcher mode intentionally hides the legacy rail/dock/index.  Only
+  // require geometry for elements currently visible in this interaction mode.
+  for (const [selector, label] of [
+    ['.ar-top-bar', 'top bar'],
+    ['.telemetry-rail', 'telemetry rail'],
+    ['.action-buttons', 'action dock'],
+    ['.ar-bottom-bar', 'part index'],
+  ]) {
+    if (await primary(selector).isVisible()) assertInside(await rect(selector), active, label);
+  }
   record('optical safe-area baseline', { active });
 
-  const initialCameraOn = (await page.textContent('#label-camera')).includes('PASSTHROUGH');
+  const initialCameraOn = (await primary('#label-camera').textContent()).includes('PASSTHROUGH');
   if (initialCameraOn) {
-    await page.click('#btn-toggle-cam');
+    await primary('#btn-toggle-cam').click();
     await page.waitForFunction(() => document.querySelector('#label-camera')?.textContent.includes('TẮT'));
   }
-  await page.click('#btn-toggle-cam');
+  await primary('#btn-toggle-cam').click();
   await page.waitForFunction(() => document.querySelector('#label-camera')?.textContent.includes('PASSTHROUGH'), null, { timeout: 15_000 });
   record('AR camera off/on');
   // Keep spatial hand input from racing deterministic button checks. It is
   // restored after the button/layout suite and audited separately.
-  await page.click('#btn-toggle-cam');
+  await primary('#btn-toggle-cam').click();
   await page.waitForFunction(() => document.querySelector('#label-camera')?.textContent.includes('TẮT'));
 
-  await page.click('#btn-open-library');
-  assert(await page.isVisible('#device-library'));
+  await primary('#btn-open-library').click();
+  assert(await primary('#device-library').isVisible());
   assert((await page.locator('.device-card').count()) >= 2);
   assertInside(await rect('.library-panel'), active, 'library panel');
   await shot('02-library');
-  await page.click('#btn-close-library');
-  assert(!(await page.isVisible('#device-library')));
+  await primary('#btn-close-library').click();
+  assert(!(await primary('#device-library').isVisible()));
   record('device library open/close');
 
-  await page.click('#btn-toggle-explode');
+  await primary('#btn-toggle-explode').click();
   await page.waitForFunction(() => document.querySelector('#meter-percent')?.textContent === '100%', null, { timeout: 3_000 });
-  assert.equal(await page.getAttribute('#btn-toggle-explode', 'aria-pressed'), 'true');
+  assert.equal(await primary('#btn-toggle-explode').getAttribute('aria-pressed'), 'true');
   await shot('03-exploded');
-  await page.click('#btn-toggle-explode');
+  await primary('#btn-toggle-explode').click();
   await page.waitForFunction(() => document.querySelector('#meter-percent')?.textContent === '0%', null, { timeout: 3_000 });
   record('explode + assemble');
 
-  await page.click('#btn-toggle-xray');
-  assert.equal(await page.getAttribute('#btn-toggle-xray', 'aria-pressed'), 'true');
+  await primary('#btn-toggle-xray').click();
+  assert.equal(await primary('#btn-toggle-xray').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => __liveApp.xrayEffect.enabled), true);
   await shot('04-xray');
-  await page.click('#btn-toggle-xray');
+  await primary('#btn-toggle-xray').click();
   assert.equal(await page.evaluate(() => __liveApp.xrayEffect.enabled), false);
-  await page.click('#btn-reset-view');
+  await primary('#btn-reset-view').click();
   record('X-ray + reset view');
 
-  await page.click('details.hud-tools > summary');
-  assert(await page.isVisible('.hud-tools-menu'));
+  await primary('details.hud-tools > summary').click();
+  assert(await primary('.hud-tools-menu').isVisible());
   const menuRect = await rect('.hud-tools-menu');
   assertInside(menuRect, active, 'tools menu');
   await shot('05-tools-menu');
 
-  await page.click('#btn-toggle-cal-grid');
-  await page.click('#btn-toggle-cal-grid');
-  assert.equal(await page.getAttribute('#btn-toggle-cal-grid', 'aria-pressed'), 'true');
-  await page.click('#btn-toggle-stereo');
-  await page.click('#btn-toggle-stereo');
-  assert.equal(await page.getAttribute('#btn-toggle-stereo', 'aria-pressed'), 'true');
-  await page.click('#btn-toggle-ar-glasses');
-  await page.click('#btn-toggle-ar-glasses');
-  assert.equal(await page.getAttribute('#btn-toggle-ar-glasses', 'aria-pressed'), 'true');
+  await primary('#btn-toggle-cal-grid').click();
+  await primary('#btn-toggle-cal-grid').click();
+  assert.equal(await primary('#btn-toggle-cal-grid').getAttribute('aria-pressed'), 'true');
+  await primary('#btn-toggle-stereo').click();
+  await primary('#btn-toggle-stereo').click();
+  assert.equal(await primary('#btn-toggle-stereo').getAttribute('aria-pressed'), 'true');
+  await primary('#btn-toggle-ar-glasses').click();
+  await primary('#btn-toggle-ar-glasses').click();
+  assert.equal(await primary('#btn-toggle-ar-glasses').getAttribute('aria-pressed'), 'true');
   record('grid + stereo + AR glasses toggles restore state');
 
-  await page.click('#btn-toggle-optics');
-  assert(await page.isVisible('#ar-optics-panel'));
+  await primary('#btn-toggle-optics').click();
+  assert(await primary('#ar-optics-panel').isVisible());
   const opticsRect = await rect('#ar-optics-panel');
   assertInside(opticsRect, active, 'optics panel');
   await shot('06-optics');
-  await page.click('#btn-close-optics');
+  await primary('#btn-close-optics').click();
   record('optics panel open/close', { opticsRect });
 
-  if (!(await page.isVisible('.hud-tools-menu'))) await page.click('details.hud-tools > summary');
+  if (!(await primary('.hud-tools-menu').isVisible())) await primary('details.hud-tools > summary').click();
 
   const voiceSupported = await page.evaluate(() => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
   if (voiceSupported) {
-    await page.click('#btn-toggle-voice');
+    await primary('#btn-toggle-voice').click();
     await page.waitForTimeout(300);
-    if (await page.getAttribute('#btn-toggle-voice', 'aria-pressed') === 'true') await page.click('#btn-toggle-voice');
+    if (await primary('#btn-toggle-voice').getAttribute('aria-pressed') === 'true') await primary('#btn-toggle-voice').click();
   }
   record('voice control toggle', { supported: voiceSupported });
 
-  await page.click('#btn-replay-scan');
+  await primary('#btn-replay-scan').click();
   await page.waitForFunction(() => document.body.classList.contains('is-scanning'));
   await shot('07-ai-scan');
   await page.waitForFunction(() => !document.body.classList.contains('is-scanning'), null, { timeout: 6_000 });
-  await page.click('#btn-reset-parts');
+  await primary('#btn-reset-parts').click();
   record('AI scan + reset parts');
 
-  await page.click('#btn-open-guide');
-  assert(await page.isVisible('#guide-modal'));
+  await primary('#btn-open-guide').click();
+  assert(await primary('#guide-modal').isVisible());
   assertInside(await rect('.guide-card'), active, 'guide card');
   await shot('08-guide');
-  for (let step = 1; step < 5; step += 1) await page.click('#btn-guide-next');
-  await page.click('#btn-guide-next');
-  assert(!(await page.isVisible('#guide-modal')));
+  for (let step = 1; step < 5; step += 1) await primary('#btn-guide-next').click();
+  await primary('#btn-guide-next').click();
+  assert(!(await primary('#guide-modal').isVisible()));
   record('five-step interaction guide');
 
-  const handle = page.locator('#dock-drag-handle');
+  const handle = primary('#dock-drag-handle');
   const handleBox = await handle.boundingBox();
   assert(handleBox, 'Dock drag handle has no bounds');
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(active.left + 42, active.top + 48, { steps: 8 });
   await page.mouse.up();
-  assert(await page.locator('.action-buttons').evaluate(element => element.classList.contains('is-user-positioned')));
+  assert(await primary('.action-buttons').evaluate(element => element.classList.contains('is-user-positioned')));
   assertInside(await rect('.action-buttons'), active, 'dragged action dock');
-  await page.click('#btn-reset-dock');
-  assert(!(await page.locator('.action-buttons').evaluate(element => element.classList.contains('is-user-positioned'))));
+  await primary('#btn-reset-dock').click();
+  assert(!(await primary('.action-buttons').evaluate(element => element.classList.contains('is-user-positioned'))));
   assertInside(await rect('.action-buttons'), active, 'reset action dock');
   record('draggable action dock + reset');
 
-  if (await page.isVisible('.hud-tools-menu')) await page.click('details.hud-tools > summary');
-  assert(!(await page.isVisible('.hud-tools-menu')));
+  if (await primary('.hud-tools-menu').isVisible()) await primary('details.hud-tools > summary').click();
+  assert(!(await primary('.hud-tools-menu').isVisible()));
 
-  const pillCount = await page.locator('.pill-btn').count();
+  const pillCount = await primary('.part-index').locator('.pill-btn').count();
   assert.equal(pillCount, Math.min(6, startup.parts));
   for (let index = 0; index < pillCount; index += 1) {
-    await page.locator('.pill-btn').nth(index).click();
+    await primary('.part-index').locator('.pill-btn').nth(index).click();
     await page.waitForTimeout(750);
-    assert(await page.isVisible('#cad-spec-panel'));
+    assert(await primary('#cad-spec-panel').isVisible());
     assert.equal(await page.evaluate(() => __liveApp.modelParts.filter(mesh => mesh.visible).length), 1);
     const panel = await rect('#cad-spec-panel');
     const detailTools = await rect('#detail-tools');
@@ -196,34 +205,34 @@ try {
     assert(leader.cy >= active.top && leader.cy <= active.bottom, `part ${index + 1}: leader anchor outside active viewport`);
 
     if (index === 0) {
-      await page.click('#btn-zoom-in');
-      await page.click('#btn-zoom-out');
-      await page.click('#btn-detail-fit');
-      await page.click('#btn-drag-mode');
-      assert.equal(await page.getAttribute('#btn-drag-mode', 'aria-pressed'), 'true');
-      await page.click('#btn-drag-mode');
-      await page.click('.cad-meta-details summary');
-      assert(await page.locator('.cad-meta-details').evaluate(element => element.open));
-      await page.click('.cad-meta-details summary');
+      await primary('#btn-zoom-in').click();
+      await primary('#btn-zoom-out').click();
+      await primary('#btn-detail-fit').click();
+      await primary('#btn-drag-mode').click();
+      assert.equal(await primary('#btn-drag-mode').getAttribute('aria-pressed'), 'true');
+      await primary('#btn-drag-mode').click();
+      await primary('.cad-meta-details summary').click();
+      assert(await primary('.cad-meta-details').evaluate(element => element.open));
+      await primary('.cad-meta-details summary').click();
     }
     if (index === pillCount - 1) await shot('09-part-inspection');
-    await page.click('#btn-close-spec');
+    await primary('#btn-close-spec').click();
     await page.waitForTimeout(100);
-    assert(await page.locator('#cad-spec-panel').evaluate(element => element.classList.contains('hidden')));
+    assert(await primary('#cad-spec-panel').evaluate(element => element.classList.contains('hidden')));
     assert.equal(await page.evaluate(() => __liveApp.selectedPartMesh), null);
     assert.equal(await page.evaluate(() => __liveApp.modelParts.filter(mesh => mesh.visible).length), startup.parts);
     record(`part ${index + 1} inspection layout`, { panel, leader });
   }
 
-  const visibleHotspots = await page.locator('.ar-tag-item:visible').count();
+  const visibleHotspots = await primary('.ar-tags').locator('.ar-tag-item:visible').count();
   if (visibleHotspots > 0) {
-    await page.locator('.ar-tag-item:visible').first().click();
-    assert(await page.isVisible('#cad-spec-panel'));
-    await page.click('#btn-close-spec');
+    await primary('.ar-tags').locator('.ar-tag-item:visible').first().click();
+    assert(await primary('#cad-spec-panel').isVisible());
+    await primary('#btn-close-spec').click();
   }
   record('spatial hotspot selection', { visibleHotspots });
 
-  await page.click('#btn-toggle-cam');
+  await primary('#btn-toggle-cam').click();
   await page.waitForFunction(() => document.querySelector('#label-camera')?.textContent.includes('PASSTHROUGH'), null, { timeout: 15_000 });
   await shot('10-final');
   assert.deepEqual(runtimeErrors, [], `Runtime errors: ${runtimeErrors.join('\n')}`);

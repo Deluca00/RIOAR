@@ -1,0 +1,180 @@
+{
+  "revision": "V09 longitudinal / microSD service opening / rounded bridge",
+  "units": "mm",
+  "source_3mf": "E:\\DATK_2027\\Triton_Research\\Pi5_Flat_Addon_V07\\Retro Pi Case - Bottom (IO Pins).3mf",
+  "source_case_mm": [
+    92.5,
+    61.0,
+    25.000000000000014
+  ],
+  "source_to_addon_transform": [
+    [
+      0.0,
+      1.0,
+      0.0,
+      52.0
+    ],
+    [
+      -1.0,
+      0.0,
+      0.0,
+      73.75
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      37.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "rotation_z_deg": -90,
+  "cover_datum": "Z0 = old top-cover upper face; add +5Z for original-cover STL assembly",
+  "case_outer_xy_mm": [
+    65,
+    96.5
+  ],
+  "case_xy_bounds_mm": [
+    [
+      50,
+      -20.75
+    ],
+    [
+      115,
+      75.75
+    ]
+  ],
+  "fore_aft_overhang_from_cover_0_to_55_mm": [
+    20.75,
+    20.75
+  ],
+  "case_bottom_backing_underside_z_mm": 35,
+  "original_case_bottom_z_mm": 37,
+  "case_rim_z_mm": 62,
+  "external_wall_addition_mm": 2,
+  "external_bottom_backing_mm": 2,
+  "underside_relief_fill_depth_mm": 0.7,
+  "crossbeam_height_range_mm": [
+    35,
+    39
+  ],
+  "crossbeam_outer_span_x_mm": [
+    34.25,
+    130.75
+  ],
+  "crossbeam_width_y_mm": 10,
+  "foot_original_nominal_size_mm": [
+    17.4,
+    10,
+    3
+  ],
+  "foot_xy_outer_radius_mm": 2,
+  "bridge_xz_convex_radius_mm": 1.2,
+  "bridge_xz_concave_blend_radius_mm": 3,
+  "triton_foot_hole_centres_mm": [
+    [
+      3.6,
+      4.0
+    ],
+    [
+      161.4,
+      4.0
+    ],
+    [
+      3.6,
+      45.0
+    ],
+    [
+      161.4,
+      45.0
+    ]
+  ],
+  "foot_holes_diameter_mm": 2.4,
+  "microSD_original_notch_source_y_mm": [
+    23.75,
+    37.25
+  ],
+  "microSD_new_opening_width_mm": 22,
+  "microSD_height_from_new_underside_mm": 10,
+  "microSD_nominal_depth_from_new_outer_end_mm": 10,
+  "microSD_cutter_corner_radius_mm": 2,
+  "microSD_position_world_mm": {
+    "centre_x": 82.5,
+    "front_end_y": -20.75,
+    "top_z": 45
+  },
+  "SD_opening_unblocked_probe_mm3": 0.0,
+  "SD_cut_intersection_post_envelopes_mm3": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "protected_inner_cavity_added_volume_mm3": 0.0011075803224252685,
+  "protected_inner_cavity_float32_tolerance_mm3": 0.002,
+  "watertight": true,
+  "connected_bodies": 1,
+  "bounds_mm": [
+    [
+      -1.399999976158142,
+      -20.75,
+      0.0
+    ],
+    [
+      166.39999389648438,
+      75.75,
+      62.0
+    ]
+  ],
+  "volume_mm3": 55982.39001980942,
+  "export_roundtrip": {
+    "stl": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.399999976158142,
+          -20.75,
+          0.0
+        ],
+        [
+          166.39999389648438,
+          75.75,
+          62.0
+        ]
+      ],
+      "volume_mm3": 55982.39001980942
+    },
+    "3mf": {
+      "watertight": true,
+      "bodies": 1,
+      "bounds_mm": [
+        [
+          -1.399999976158142,
+          -20.75,
+          0.0
+        ],
+        [
+          166.39999389648438,
+          75.75,
+          62.0
+        ]
+      ],
+      "volume_mm3": 55982.39001980942
+    }
+  },
+  "limits": [
+    "The service window expands the existing source SD notch. Actual Pi5 card/socket alignment and finger reach require physical fit check.",
+    "The existing source case side I/O and cooler clearance are not fully validated for Pi5. The side opening faces +X/right.",
+    "35mm is underside of backing/crossbeams, not a guaranteed 35mm empty cuboid: diagonal legs remain in the peripheral area.",
+    "Actual LCD-driver/HDMI/power cable envelope and complete headset assembly transforms are not measured.",
+    "Case projects 20.75mm beyond each Y end of the old cover: verify LCD tray, head press and straps.",
+    "Foot holes are clearance2.4; thread and fastener length into existing headset not certified.",
+    "Reinforcement follows planar outer skins; existing case geometry is retained except widened SD window and filled underside relief."
+  ]
+}

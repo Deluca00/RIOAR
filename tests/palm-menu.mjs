@@ -23,7 +23,8 @@ function makePalmLandmarks({
   topOffsetPx = 0,
   isGlassesPov = true,
 } = {}) {
-  const mirror = palmUp ? 1 : -1;
+  // Anatomical Left Palm facing camera has Index/Thumb on left (-X) and Pinky on right (+X).
+  const mirror = palmUp ? -1 : 1;
   const f = open ? 1 : 0.28;
   // Offsets whose [0, 5, 9, 13, 17] mean is (0, 0) in screen pixel space.
   const pts = Array.from({ length: 21 }, () => [0, 0]);
@@ -249,7 +250,7 @@ export async function testPalmMenu(page) {
         };
       },
       makeHand({ cx, cy, palmUp = true, angleRad = 0, open = true, pinching = false, tipTarget = null }) {
-        const mirror = palmUp ? 1 : -1;
+        const mirror = palmUp ? -1 : 1;
         const f = open ? 1 : 0.25;
         const pts = Array.from({ length: 21 }, () => [0, 0]);
         pts[0] = [0, 62];
@@ -578,7 +579,7 @@ export async function testPalmMenu(page) {
 
   // 8. Real-camera stereo FOV reachability, Left-Eye/Right-Eye 3D picking, temporal smoothing, and root-fist stability
   const fovReport = await page.evaluate(async () => {
-    const { ARHandTracker } = await import('/hands.js?v=7');
+    const { ARHandTracker } = await import('/hands.js?v=8');
     const canvas = document.getElementById('hand-skeleton-canvas');
     const video = document.getElementById('ar-camera-feed');
     const rect = canvas.getBoundingClientRect();

@@ -1,0 +1,111 @@
+{
+  "source": "E:\\DATK_2027\\Triton_Research\\Pi5_Flat_Addon_V07\\Retro Pi Case - Bottom (IO Pins).3mf",
+  "source_case_mm": [
+    92.5,
+    61.0,
+    25.000000000000014
+  ],
+  "source_units": "millimeter",
+  "source_build_transform_applied": true,
+  "reinforcement_method": "outer 0.4 mm skin strips extended 2 mm outward along X/Y; no global scaling",
+  "protected_inner_box_preserved": true,
+  "new_inner_material_volume_mm3": 0.00010759463840918453,
+  "cavity_boolean_volume_tolerance_mm3": 0.001,
+  "protected_inner_box_source_mm": [
+    [
+      2.5,
+      4.5,
+      2.6000000000000014
+    ],
+    [
+      90.0,
+      56.5,
+      25.01
+    ]
+  ],
+  "reinforced_case_outer_mm": [
+    96.5,
+    65.0,
+    25.0
+  ],
+  "bottom_added_backing_mm": 2.0,
+  "underside_relief_fill_depth_mm": 0.7,
+  "bridge_clear_underside_height_mm": 35.0,
+  "case_original_floor_bottom_height_mm": 37.0,
+  "case_rim_height_from_cover_top_mm": 62,
+  "base_xy_bounds": [
+    [
+      34.25,
+      -5.0
+    ],
+    [
+      130.75,
+      60.0
+    ]
+  ],
+  "four_triton_hole_centres_mm": [
+    [
+      3.6,
+      4.0
+    ],
+    [
+      161.4,
+      4.0
+    ],
+    [
+      3.6,
+      45.0
+    ],
+    [
+      161.4,
+      45.0
+    ]
+  ],
+  "new_triton_hole_mm": 2.4,
+  "source_board_screw_centre_candidates_case_mm": [
+    [
+      28.5,
+      6
+    ],
+    [
+      86.5,
+      6
+    ],
+    [
+      28.5,
+      55
+    ],
+    [
+      86.5,
+      55
+    ]
+  ],
+  "board_pattern_only_mm": [
+    58,
+    49
+  ],
+  "Pi5_connector_compatibility": "NOT VERIFIED; original cutouts retained, wall extensions can recess sockets",
+  "closed_mesh": true,
+  "connected_bodies": 1,
+  "final_new_part_bounds": [
+    [
+      -1.399999976158142,
+      -5.0,
+      0.0
+    ],
+    [
+      166.39999389648438,
+      60.0,
+      62.0
+    ]
+  ],
+  "volume_mm3": 54253.85231699373,
+  "export_3mf": true,
+  "limitations": [
+    "2 mm wall addition follows planar exterior skin bands, not a uniform spherical offset of every corner/vent",
+    "Added bottom backing closes original underside lettering/vent apertures",
+    "Original Pi standoffs/cavity preserved; actual Pi5 I/O/cooler fit requires check",
+    "35 mm clearance is a user constraint; actual driver/plug envelope not measured",
+    "Whole-headset collision and original foot fasteners not validated"
+  ]
+}

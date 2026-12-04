@@ -3,6 +3,7 @@
  */
 
 import { FilesetResolver, HandLandmarker } from './vendor/mediapipe/vision_bundle.mjs';
+import { createHandednessStabilizer } from './handedness-stabilizer.js?v=1';
 
 const LOCAL_WASM_ROOT = './vendor/mediapipe/wasm';
 const CDN_WASM_ROOT = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
@@ -67,9 +68,32 @@ export class ARHandTracker {
 
     this.isEmbeddedGpu = options.embeddedGpu ?? /aarch64|armv|raspberry/i.test(navigator.userAgent || '');
     this.numHands = options.numHands ?? 2;
-    this.minDetectIntervalMs = options.minDetectIntervalMs ?? (this.isEmbeddedGpu ? 110 : 0);
-    this.detectWidth = options.detectWidth ?? (this.isEmbeddedGpu ? 320 : 0);
-    this.detectHeight = options.detectHeight ?? (this.isEmbeddedGpu ? 240 : 0);
+    // Pi 5 default: prioritize a continuously tracked, responsive two-hand
+    // interaction over stricter re-detection thresholds.  The model remains
+    // exactly the same and keeps both hands enabled; this profile simply avoids
+    // needlessly falling back to the expensive palm-detector pass.
+    this.fastMode = options.fastMode ?? this.isEmbeddedGpu;
+    this.minHandDetectionConfidence = options.minHandDetectionConfidence ?? (this.fastMode ? 0.35 : 0.45);
+    this.minHandPresenceConfidence = options.minHandPresenceConfidence ?? (this.fastMode ? 0.35 : 0.45);
+    this.minTrackingConfidence = options.minTrackingConfidence ?? (this.fastMode ? 0.30 : 0.45);
+    // Try WebGL first even on Pi. The worker falls back to CPU if unavailable;
+    // forcing CPU here measured only 9–10 FPS and made pinch/drag feel late.
+    this.forceCpu = options.forceCpu ?? false;
+    this.useWorker = options.useWorker ?? (typeof Worker !== 'undefined' && typeof createImageBitmap === 'function');
+    this.worker = null;
+    this.workerBusy = false;
+    this.workerReqId = 0;
+    this.delegate = null;
+    this.lastDetectMs = 0;
+    this.detectFps = 0;
+    this._detectTimestamps = [];
+    this._stabilizer = createHandednessStabilizer({
+      isGlassesPov: () => typeof document !== 'undefined' && Boolean(document.body?.classList.contains('ar-glasses-mode')),
+    });
+    // Backpressure (workerBusy) paces detection naturally at full camera/CPU-worker throughput without 9Hz artificial cap.
+    this.minDetectIntervalMs = options.minDetectIntervalMs ?? 0;
+    this.detectWidth = options.detectWidth ?? (this.isEmbeddedGpu ? 192 : 0);
+    this.detectHeight = options.detectHeight ?? (this.isEmbeddedGpu ? 144 : 0);
     this.detectCanvas = null;
     this.detectCtx = null;
     if (this.detectWidth > 0 && this.detectHeight > 0) {
@@ -80,8 +104,97 @@ export class ARHandTracker {
     }
   }
 
+  async _initWorker(onProgress = () => {}) {
+    if (!this.useWorker || typeof Worker === 'undefined' || typeof createImageBitmap !== 'function') {
+      return false;
+    }
+    const baseHref = typeof window !== 'undefined' ? window.location.href : '';
+    if (!baseHref) return false;
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let worker = null;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { worker?.terminate(); } catch {}
+        resolve(false);
+      }, 12000);
+
+      try {
+        worker = new Worker(new URL('./hand-worker.js?v=2', baseHref).href);
+      } catch {
+        clearTimeout(timer);
+        resolve(false);
+        return;
+      }
+
+      worker.onmessage = (event) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (msg.type === 'ready') {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          this.worker = worker;
+          this.workerBusy = false;
+          this.delegate = `worker:${msg.delegate || 'CPU'}`;
+          onProgress(`MediaPipe HandLandmarker (${this.delegate}) đã sẵn sàng.`);
+          resolve(true);
+          return;
+        }
+        if (msg.type === 'error') {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { worker.terminate(); } catch {}
+            resolve(false);
+          }
+          return;
+        }
+        if (msg.type === 'result') {
+          this.workerBusy = false;
+          if (!this.isRunning || this.paused) return;
+          this._handleRawDetections(msg.results, performance.now(), msg.detectMs, msg.delegate);
+          this._pumpWorkerFrame(performance.now());
+          return;
+        }
+        if (msg.type === 'detect-error') {
+          this.workerBusy = false;
+          if (this.isRunning && !this.paused) this._pumpWorkerFrame(performance.now());
+        }
+      };
+
+      worker.onerror = () => {
+        this.workerBusy = false;
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { worker.terminate(); } catch {}
+          resolve(false);
+        }
+      };
+
+      worker.postMessage({
+        type: 'init',
+        bundleUrl: new URL('./vendor/mediapipe/vision_bundle.mjs', baseHref).href,
+        wasmUrl: new URL('./vendor/mediapipe/wasm', baseHref).href,
+        modelUrl: new URL('./models/hand_landmarker.task', baseHref).href,
+        numHands: this.numHands,
+        forceCpu: this.forceCpu,
+        minHandDetectionConfidence: this.minHandDetectionConfidence,
+        minHandPresenceConfidence: this.minHandPresenceConfidence,
+        minTrackingConfidence: this.minTrackingConfidence,
+      });
+    });
+  }
+
   async initialize(onProgress = () => {}) {
     onProgress('Nạp mô hình nhận diện bàn tay MediaPipe...');
+
+    if (await this._initWorker(onProgress)) {
+      return true;
+    }
 
     // Prefer local Edge WASM assets so Edge/Pi works without internet DNS
     let vision;
@@ -95,42 +208,32 @@ export class ARHandTracker {
     const baseOpts = {
       runningMode: 'VIDEO',
       numHands: this.numHands,
-      minHandDetectionConfidence: 0.45,
-      minHandPresenceConfidence: 0.45,
-      minTrackingConfidence: 0.45
+      minHandDetectionConfidence: this.minHandDetectionConfidence,
+      minHandPresenceConfidence: this.minHandPresenceConfidence,
+      minTrackingConfidence: this.minTrackingConfidence
     };
 
-    // On Raspberry Pi / embedded GLES GPUs, TFLite GPU delegate stalls at <1 FPS; use CPU SIMD directly.
-    if (this.isEmbeddedGpu) {
-      this.landmarker = await HandLandmarker.createFromOptions(vision, {
-        ...baseOpts,
-        baseOptions: {
-          modelAssetPath: 'models/hand_landmarker.task',
-          delegate: 'CPU'
-        }
-      });
-    } else {
+    const delegates = this.forceCpu ? ['CPU'] : ['GPU', 'CPU'];
+    let lastErr = null;
+    for (const delegate of delegates) {
       try {
         this.landmarker = await HandLandmarker.createFromOptions(vision, {
           ...baseOpts,
           baseOptions: {
             modelAssetPath: 'models/hand_landmarker.task',
-            delegate: 'GPU'
+            delegate
           }
         });
-      } catch (gpuErr) {
-        console.warn('GPU delegate không khả dụng, sử dụng CPU:', gpuErr);
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          ...baseOpts,
-          baseOptions: {
-            modelAssetPath: 'models/hand_landmarker.task',
-            delegate: 'CPU'
-          }
-        });
+        this.delegate = `inline:${delegate}`;
+        break;
+      } catch (err) {
+        lastErr = err;
+        console.warn(`${delegate} delegate không khả dụng, thử fallback:`, err);
       }
     }
+    if (!this.landmarker) throw lastErr || new Error('Không khởi tạo được HandLandmarker');
 
-    onProgress('MediaPipe HandLandmarker đã sẵn sàng.');
+    onProgress(`MediaPipe HandLandmarker (${this.delegate}) đã sẵn sàng.`);
     return true;
   }
 
@@ -194,8 +297,16 @@ export class ARHandTracker {
    */
   stop() {
     this.isRunning = false;
+    this.workerBusy = false;
     cancelAnimationFrame(this.frameId);
     this.frameId = null;
+    this._stabilizer?.reset();
+    this._smoothState.clear();
+    if (this.worker) {
+      try { this.worker.postMessage({ type: 'close' }); } catch {}
+      try { this.worker.terminate(); } catch {}
+      this.worker = null;
+    }
     if (this.ctx) {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
@@ -203,6 +314,49 @@ export class ARHandTracker {
 
   setPaused(paused) {
     this.paused = Boolean(paused);
+    if (this.paused) this.workerBusy = false;
+  }
+
+  getStats() {
+    return {
+      mode: this.worker ? 'worker' : 'inline',
+      delegate: this.delegate || 'unknown',
+      detectMs: Number(this.lastDetectMs.toFixed(1)),
+      detectFps: Number(this.detectFps.toFixed(1)),
+      profile: this.fastMode ? 'FAST' : 'PRECISION',
+      hands: this.numHands,
+      input: this.detectWidth > 0 ? `${this.detectWidth}x${this.detectHeight}` : 'native',
+    };
+  }
+
+  _recordDetectTiming(now, detectMs) {
+    if (Number.isFinite(detectMs)) this.lastDetectMs = detectMs;
+    this._detectTimestamps.push(now);
+    const cutoff = now - 1000;
+    while (this._detectTimestamps.length > 0 && this._detectTimestamps[0] < cutoff) {
+      this._detectTimestamps.shift();
+    }
+    if (this._detectTimestamps.length >= 2) {
+      const span = now - this._detectTimestamps[0];
+      this.detectFps = span > 0 ? ((this._detectTimestamps.length - 1) * 1000) / span : 0;
+    } else if (this._detectTimestamps.length === 1 && detectMs > 0) {
+      this.detectFps = Math.min(60, 1000 / detectMs);
+    }
+  }
+
+  _handleRawDetections(rawDetections, now, detectMs = 0, delegate = null) {
+    if (delegate) this.delegate = `worker:${delegate}`;
+    this._recordDetectTiming(now, detectMs);
+    const stabilized = this._stabilizer ? this._stabilizer.update(rawDetections, now) : rawDetections;
+    const detections = this._smoothDetections(stabilized, now);
+
+    if (this.ctx && this.canvas) {
+      this.drawOverlay(detections);
+    }
+
+    if (this.onResultsCallback && detections) {
+      this.onResultsCallback(detections);
+    }
   }
 
   _smoothDetections(detections, now) {
@@ -228,8 +382,12 @@ export class ARHandTracker {
         return cloned;
       }
       const dtSec = Math.max(0.012, Math.min((now - prev.at) / 1000, 0.25));
-      const speed = Math.hypot(palmX - prev.palmX, palmY - prev.palmY) / dtSec;
-      const alpha = Math.max(0.32, Math.min(0.88, 0.32 + speed * 0.48));
+      const dist = Math.hypot(palmX - prev.palmX, palmY - prev.palmY);
+      const speed = dist / dtSec;
+      // Suppress micro-jitter when steady (dist < 0.032) while keeping deliberate motion snappy.
+      const alpha = dist < 0.032
+        ? 0.42
+        : Math.max(0.58, Math.min(0.94, 0.58 + speed * 0.36));
       const smoothed = lm.map((p, i) => {
         const old = prev.landmarks[i];
         return {
@@ -244,32 +402,56 @@ export class ARHandTracker {
     return { ...detections, landmarks: nextLandmarks };
   }
 
+  _pumpWorkerFrame(now = performance.now()) {
+    if (!this.isRunning || this.paused || !this.worker || this.workerBusy) return false;
+    if ((now - this.lastDetectAt) < this.minDetectIntervalMs) return false;
+    if (!this.video || this.video.readyState < 2 || this.video.currentTime === this.lastVideoTime) return false;
+
+    this.workerBusy = true;
+    this.lastVideoTime = this.video.currentTime;
+    this.lastDetectAt = now;
+    const reqId = ++this.workerReqId;
+    const resizeOpts = (this.detectWidth > 0 && this.detectHeight > 0)
+      ? { resizeWidth: this.detectWidth, resizeHeight: this.detectHeight }
+      : undefined;
+    createImageBitmap(this.video, resizeOpts)
+      .then((bitmap) => {
+        if (!this.isRunning || !this.worker || this.paused) {
+          bitmap.close();
+          this.workerBusy = false;
+          return;
+        }
+        this.worker.postMessage({ type: 'detect', id: reqId, bitmap, timestampMs: now }, [bitmap]);
+      })
+      .catch(() => {
+        this.workerBusy = false;
+      });
+    return true;
+  }
+
   renderLoop() {
     if (!this.isRunning) return;
 
     const now = performance.now();
-    const due = (now - this.lastDetectAt) >= this.minDetectIntervalMs;
-    if (!this.paused && due && this.landmarker && this.video.readyState >= 2 && this.video.currentTime !== this.lastVideoTime) {
-      this.lastVideoTime = this.video.currentTime;
-      this.lastDetectAt = now;
-      try {
-        let inputSource = this.video;
-        if (this.detectCtx && this.detectCanvas) {
-          this.detectCtx.drawImage(this.video, 0, 0, this.detectCanvas.width, this.detectCanvas.height);
-          inputSource = this.detectCanvas;
+    if (this.worker) {
+      this._pumpWorkerFrame(now);
+    } else {
+      const due = (now - this.lastDetectAt) >= this.minDetectIntervalMs;
+      if (!this.paused && due && this.landmarker && this.video.readyState >= 2 && this.video.currentTime !== this.lastVideoTime) {
+        this.lastVideoTime = this.video.currentTime;
+        this.lastDetectAt = now;
+        try {
+          let inputSource = this.video;
+          if (this.detectCtx && this.detectCanvas) {
+            this.detectCtx.drawImage(this.video, 0, 0, this.detectCanvas.width, this.detectCanvas.height);
+            inputSource = this.detectCanvas;
+          }
+          const t0 = performance.now();
+          const rawDetections = this.landmarker.detectForVideo(inputSource, now);
+          this._handleRawDetections(rawDetections, now, performance.now() - t0);
+        } catch (err) {
+          console.warn('Bỏ qua lỗi frame MediaPipe:', err);
         }
-        const rawDetections = this.landmarker.detectForVideo(inputSource, now);
-        const detections = this._smoothDetections(rawDetections, now);
-
-        if (this.ctx && this.canvas) {
-          this.drawOverlay(detections);
-        }
-
-        if (this.onResultsCallback && detections) {
-          this.onResultsCallback(detections);
-        }
-      } catch (err) {
-        console.warn('Bỏ qua lỗi frame MediaPipe:', err);
       }
     }
 
@@ -398,19 +580,32 @@ export class ARHandTracker {
 
       detections.landmarks.forEach((landmarks, handIndex) => {
         if (!landmarks || landmarks.length < 21) return;
-        const pts = landmarks.map(p => {
+        const rawPts = landmarks.map(p => {
           const proj = this.projectLandmark(p);
           return { x: proj.x + offsetX, y: proj.y };
         });
-        const palmLen = Math.max(Math.hypot(pts[9].x - pts[0].x, pts[9].y - pts[0].y), 18);
-        const palmCenter = {
-          x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
-          y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
-        };
         const rawCat = detections.handedness?.[handIndex]?.[0]?.categoryName;
         const isRightHand = (rawCat === 'Left' || rawCat === 'Right')
           ? (isGlasses ? rawCat === 'Right' : rawCat === 'Left')
           : handIndex === 1;
+        // Keep the rendered hand compact relative to the stereo AR model/menu while
+        // anchoring the right pointer's fingertip so cursor aim stays pixel-exact.
+        const drawScale = metrics.isStereo ? 0.62 : 0.78;
+        const pivot = isRightHand
+          ? rawPts[8]
+          : {
+              x: (rawPts[0].x + rawPts[5].x + rawPts[9].x + rawPts[13].x + rawPts[17].x) / 5,
+              y: (rawPts[0].y + rawPts[5].y + rawPts[9].y + rawPts[13].y + rawPts[17].y) / 5,
+            };
+        const pts = rawPts.map(p => ({
+          x: pivot.x + (p.x - pivot.x) * drawScale,
+          y: pivot.y + (p.y - pivot.y) * drawScale,
+        }));
+        const palmLen = Math.max(Math.hypot(pts[9].x - pts[0].x, pts[9].y - pts[0].y), 14);
+        const palmCenter = {
+          x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
+          y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
+        };
         const pal = HAND_PALETTES[isRightHand ? 1 : 0];
 
         // 1. Translucent Holographic Palm Mesh
@@ -437,8 +632,8 @@ export class ARHandTracker {
         const ay = (pts[9].y - pts[0].y) / palmLen;
         const px = -ay;
         const py = ax;
-        const hw = Math.max(12, palmLen * 0.42);
-        const bd = Math.max(7, palmLen * 0.24);
+        const hw = Math.max(9, palmLen * 0.40);
+        const bd = Math.max(5.5, palmLen * 0.22);
         const bv = hw * 0.22;
         const fd = palmLen * 0.06;
         const wristPt = (u, v) => ({
@@ -460,11 +655,11 @@ export class ARHandTracker {
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         traceCuff();
-        ctx.lineWidth = isEmb ? 4.2 : 5.2;
+        ctx.lineWidth = isEmb ? 3.2 : 4.0;
         ctx.strokeStyle = pal.aura;
         ctx.stroke();
         traceCuff();
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.3;
         ctx.strokeStyle = pal.accent;
         ctx.stroke();
 
@@ -477,14 +672,14 @@ export class ARHandTracker {
         ctx.lineTo(lCap.x, lCap.y);
         ctx.moveTo(cuff[5].x, cuff[5].y);
         ctx.lineTo(rCap.x, rCap.y);
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = pal.core;
         ctx.stroke();
 
         // 3. Palm Core HUD Reticle
-        const coreR = Math.max(7, Math.min(16, palmLen * 0.16));
+        const coreR = Math.max(5.5, Math.min(12, palmLen * 0.16));
         const spin = nowSec * 0.9 + handIndex * 1.4;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = pal.accent;
         for (const offset of [0, Math.PI]) {
           ctx.beginPath();
@@ -492,7 +687,7 @@ export class ARHandTracker {
           ctx.stroke();
         }
         ctx.beginPath();
-        ctx.arc(palmCenter.x, palmCenter.y, 2.2, 0, Math.PI * 2);
+        ctx.arc(palmCenter.x, palmCenter.y, 1.9, 0, Math.PI * 2);
         ctx.fillStyle = pal.core;
         ctx.fill();
 
@@ -506,24 +701,24 @@ export class ARHandTracker {
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.lineWidth = (isEmb ? 5.5 : 6.5) - t * (isEmb ? 2.5 : 3.0);
+            ctx.lineWidth = (isEmb ? 4.2 : 5.0) - t * (isEmb ? 1.8 : 2.2);
             ctx.strokeStyle = pal.aura;
             ctx.stroke();
 
             ctx.beginPath();
             ctx.moveTo(p1.x, p1.y);
             ctx.lineTo(p2.x, p2.y);
-            ctx.lineWidth = 2.0 - t * 0.8;
+            ctx.lineWidth = 1.6 - t * 0.6;
             ctx.strokeStyle = pal.core;
             ctx.stroke();
           }
         }
 
         // 5. Minimalist Joint Micro-Diamonds & Fingertip Halo Rings
-        const dSize = isEmb ? 2.2 : 2.6;
+        const dSize = isEmb ? 1.8 : 2.1;
         ctx.fillStyle = pal.core;
         ctx.strokeStyle = pal.accent;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 0.9;
         for (const idx of MID_JOINTS) {
           const p = pts[idx];
           ctx.beginPath();
@@ -536,17 +731,17 @@ export class ARHandTracker {
           ctx.stroke();
         }
 
-        const haloR = isEmb ? 4.4 : 5.2;
+        const haloR = isEmb ? 3.5 : 4.2;
         for (const idx of TIP_INDICES) {
           const p = pts[idx];
           ctx.beginPath();
           ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.1;
           ctx.strokeStyle = pal.ring;
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
           ctx.fillStyle = pal.core;
           ctx.fill();
         }
@@ -584,9 +779,9 @@ export class ARHandTracker {
 
         if (isRightHand) {
           const proximity = Math.max(0, Math.min(1, (pinchRatio - 0.34) / 0.51));
-          const aimR = (isEmb ? 7.5 : 8.5) + proximity * 7.0;
+          const aimR = (isEmb ? 6.0 : 7.0) + proximity * 5.5;
           const aimSpin = -nowSec * 1.6;
-          ctx.lineWidth = 1.9;
+          ctx.lineWidth = 1.6;
           ctx.strokeStyle = pinchActive ? 'rgba(92, 255, 200, 0.96)' : pal.ring;
           const arcSpan = (70 * Math.PI) / 180;
           const step = (120 * Math.PI) / 180;

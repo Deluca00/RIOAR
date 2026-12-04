@@ -34,7 +34,7 @@
 ```mermaid
 flowchart LR
     CSI["Camera CSI OV5647"] -->|"libcamera + ffmpeg (640x480)"| V4L["v4l2loopback (/dev/video10)"]
-    V4L -->|"WebRTC / getUserMedia"| KIOSK["Chromium AR Kiosk (1707x960, ?cam=1&stereo=1&glasses=1&top=48)"]
+    V4L -->|"WebRTC / getUserMedia"| KIOSK["Chromium AR Kiosk (1600x900, wide optics, full-frame AR)"]
     KIOSK --> HANDS["MediaPipe Hand Landmarker Offline (21 điểm x 2 tay)"]
     HANDS -->|"Ưu tiên khi mở lòng bàn tay trái"| PALM["Palm Radial Menu 2 tầng (palm-menu.js)"]
     HANDS -->|"Xoay / Zoom / Gắp chi tiết 3D"| HCTRL["Hand Controls & Part Grab"]
@@ -138,6 +138,22 @@ flowchart TD
 | 9 | Phủ trọn khung FOV 2 tay & Làm mượt MediaPipe | Ánh xạ camera `[0.10..0.90]×[0.12..0.88]` vào toàn bộ mắt trái + nhân bản chuẩn khung mắt phải, thêm `_smoothDetections` dập rung giật, sửa `projectHandLandmark` & kéo Hub `1:1` ngay từ lần chụm đầu | [`hands.js`](public/hands.js), [`hand-controls.js`](public/hand-controls.js), [`palm-menu.js`](public/palm-menu.js), [`app.js`](public/app.js) | PC Glasses/Webcam Stereo + Pi 5 CDP (`fovOut ∈ [0.40..0.60]`, `smoothOk: true`, `hubDrag: +80px`) | ✅ Hoàn tất |
 | 10 | Bẻ tia chọn/gắp 3D Stereo & Vệ sinh phân lớp HUD | Thêm `screenToEyeRayInput()` cho `createPartPicker`/`createPartGrab`, sửa chồng chéo `#ar-optics-panel` (`!inspecting` & `.inspecting`), ẩn `.model-status`/`.selection-pulse` cắt ranh mũi | [`stereo-warp.js`](public/stereo-warp.js), [`interactions.js`](public/interactions.js), [`part-grab.js`](public/part-grab.js), [`style.css`](public/style.css) | Soi ảnh chụp trực tiếp trên PC & Pi 5 (`frontPartHit: part-013`, 0 lỗi đè/cắt ranh) | ✅ Hoàn tất |
 
+### 3.6. Cập Nhật & Hoàn Thiện Hệ Thống AR (`01–05/12/2026`)
+
+Chi tiết đầy đủ xem tại [Nhật ký ngày 05/12/2026](docs/DEVLOG_2026_12_05.vi.md). Tóm tắt các nâng cấp đã hoàn tất và kiểm chứng trực tiếp trên Raspberry Pi 5:
+
+| Khởi động sạch đồng bộ 2 mắt (Header khớp, tâm tròn chuẩn) | Con trỏ Stereo 2 mắt + Vòng tròn loading Dwell | Menu vòng tay có nhãn rõ & làm dịu nền | Thư viện Stereo cuộn bằng nút tay |
+| :---: | :---: | :---: | :---: |
+| ![Stereo Boot Fixed](docs/images/ar_stereo_boot_fixed.png) | ![Twin Stereo Cursor Dwell](docs/images/ar_twin_cursor_dwell.png) | ![Palm Menu Labels](docs/images/ar_palm_menu_labels.png) | ![Library Scroll](docs/images/ar_library_scroll.png) |
+
+| Hạng mục (`01–05/12/2026`) | Nội dung đã hoàn thiện | Tệp chính | Kiểm chứng thực tế |
+| :--- | :--- | :--- | :--- |
+| **Neo AR MPU-6050 (6-DoF ~101 Hz)** | Bật I2C (`/dev/i2c-1`, `0x68`), bộ lọc Mahony + ZUPT gyro bias, `/api/imu/*`; đưa toàn bộ HUD & 3D vào không gian `ar-spatial-anchored`, tự ẩn mượt khi quay đầu (`ar-spatial-away`) | [`imu_mpu6050.py`](deploy/pi5_ar_bundle/files/imu_mpu6050.py), [`ar-anchor.js`](public/ar-anchor.js), [`marker-heading.js`](public/marker-heading.js) | `tests/ar-anchor.mjs` PASS + Pi 5 live `101.1 Hz`, `reset_origin` |
+| **Đặt gốc cổ tay phải & Ổn định Trái/Phải** | Vòng tròn loading 2 mắt (`hand-recenter.js`) đo góc 4:3 ổn định không méo stereo; thêm `handedness-stabilizer.js` khóa track liên tục + cặp 2 tay chống đảo Left/Right khi quay đầu | [`hand-recenter.js`](public/hand-recenter.js), [`handedness-stabilizer.js`](public/handedness-stabilizer.js) | `tests/handedness.mjs` `4/4 PASS`, `tests/recenter.mjs` PASS |
+| **Worker MediaPipe & Tối ưu Pi 5** | Chuyển MediaPipe sang Web Worker (`hand-worker.js`, bơm frame ngay sau kết quả, lọc rung `dist < 0.032`) và hạ stereo supersample xuống `1.0x` trên GPU nhúng (`dpr <= 1.05`) | [`hand-worker.js`](public/hand-worker.js), [`hands.js`](public/hands.js), [`stereo-warp.js`](public/stereo-warp.js) | Pi 5 live chạy tách luồng không khóa UI/3D |
+| **Hoàn thiện giao diện Stereo & Con trỏ loading 2 mắt (`05/12`)** | Đồng bộ `SYNCING COMMAND` 2 mắt (`delta=0`), sửa cắt chữ header mắt trái (`402/402 px`), hết cắt bảng `#cad-spec-panel` (`298/298`) & méo elip lưới căn (`uAspect`); bật **Twin Stereo Spatial Cursor** kèm vòng loading (`750 ms` nút UI, `850 ms` linh kiện 3D); thêm chặn raycast + nút `− / +` bảng Quang học; đồng bộ modal & nút cuộn Thư viện | [`index.html`](public/index.html), [`style.css`](public/style.css), [`app.js`](public/app.js), [`hand-ui.js`](public/hand-ui.js), [`palm-menu.js`](public/palm-menu.js) | `tests/palm-menu.mjs` PASS + Pi 5 Live `errors: []`, đủ 5 ảnh xác nhận |
+| **Hiệu ứng Sci-Fi AR nhẹ GPU** | Bung múi quạt theo thứ tự (`palmSectorPopIn`), `palmClickFlash`, `hubPinnedPulse`, `hudPanelReveal`, `severityGlowWarn/Crit`, `recenterHighPulse/FiredBurst`, `hand-hover/clicked` | [`style.css`](public/style.css), [`palm-menu.js`](public/palm-menu.js), [`hand-recenter.js`](public/hand-recenter.js) | Hiển thị mượt trên Chromium Kiosk Pi 5 (`60/34 FPS` tùy cảnh) |
+
 ---
 
 ## 4. Bản vẽ kỹ thuật cơ khí & Mô hình CAD (`Triton AR Headset` & `Robotic Arms`)
@@ -204,12 +220,15 @@ RIOAR/
 ├── public/                        # Ứng dụng Web AR Digital Twin & MediaPipe offline
 │   ├── index.html, style.css      # Giao diện HUD FUI + CSS cho Palm Radial SVG & Stereo Mirrors
 │   ├── app.js                     # Điều phối Three.js, Library, Stereo HUD & Palm Launcher
-│   ├── palm-menu.js               # Menu vòng tay đồng tâm 2 tầng + thuật toán hướng lòng bàn tay
-│   ├── hands.js, gestures.js      # MediaPipe 2-hand tracker & phân loại cử chỉ 21 landmark
+│   ├── palm-menu.js               # Menu vòng tay đồng tâm + nhãn chữ & hiệu ứng pop-in
+│   ├── hands.js, hand-worker.js   # MediaPipe Web Worker + handedness-stabilizer.js + gestures.js
+│   ├── hand-recenter.js           # Xoay cổ tay phải giữ vòng loading để reset gốc MPU & góc nhìn
+│   ├── ar-anchor.js, marker-heading.js  # Neo không gian 6-DoF MPU-6050 & ArUco thử nghiệm
 │   ├── hand-controls.js, hand-ui.js, air-gestures.js, part-grab.js, object-rotation.js
-│   ├── stereo-warp.js             # Shader hiệu chỉnh quang học 2 mắt (K1, Keystone, IPD, Top%)
+│   ├── stereo-warp.js             # Shader hiệu chỉnh quang học 2 mắt (K1, Keystone, IPD, Top%, uAspect)
 │   ├── library/                   # Kho CAD sẵn có (robot-arm-4dof & community-robot-arm)
-│   └── models/, vendor/           # hand_landmarker.task & Three.js / GSAP offline
+│   └── models/, vendor/           # hand_landmarker.task & Three.js / GSAP / Aruco offline
+├── docs/                          # Nhật ký phát triển & ảnh kiểm thử thực tế trên Pi 5 (DEVLOG_2026_12_05.vi.md)
 ├── deploy/pi5_ar_bundle/          # Bộ cài Raspberry Pi 5 (EDID, CSI OV5647, Wayland/Labwc, Kiosk)
 ├── devices/                       # Module Edge AI (IsolationForest) & IoT Gateway Simulator
 ├── scripts/                       # Tool import STEP/ZIP -> STL manifest & sync vendor

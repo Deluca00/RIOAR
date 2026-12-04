@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .backups/
 test-results/
+.remote_compare2/
 datk-screen-after-reboot.png
 .DS_Store
 Thumbs.db

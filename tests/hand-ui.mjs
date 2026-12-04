@@ -42,25 +42,29 @@ export async function testHandUI(page) {
   assert.equal(await page.evaluate(() => app.explodedView.isExploded), false);
   await page.waitForTimeout(1100);
 
+  if (!(await page.isVisible('#btn-replay-scan'))) await page.click('details.hud-tools > summary');
   await page.evaluate(() => clickByHand('#btn-replay-scan'));
   assert(await page.evaluate(() => app.scan.running));
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   const scanning = await page.evaluate(() => {
-    clickByHand('.gesture-guide summary');
-    const opened = document.querySelector('.gesture-guide').open;
+    clickByHand('details.hud-tools > summary');
+    const opened = document.querySelector('details.hud-tools').open;
     clickByHand('#btn-toggle-explode');
     const count = uiCounts['btn-toggle-explode'];
-    clickByHand('.gesture-guide summary');
-    return { opened, closed: !document.querySelector('.gesture-guide').open, count, held: app.partGrab.mesh?.name };
+    clickByHand('details.hud-tools > summary');
+    return { opened, closed: !document.querySelector('details.hud-tools').open, count, held: app.partGrab.mesh?.name };
   });
-  assert(scanning.opened && scanning.closed, 'Help remains clickable during scan');
+  assert(scanning.opened && scanning.closed, 'Tools menu remains clickable during scan');
   assert.equal(scanning.count, 2, 'Disabled buttons must not fire');
   assert.equal(scanning.held, undefined);
   await page.waitForFunction(() => !app.scan.running);
   // Enabling a disabled button while the fingers stay closed must not click it.
+  if (!(await page.isVisible('#btn-replay-scan'))) await page.click('details.hud-tools > summary');
   await page.evaluate(() => {
     clickByHand('#btn-replay-scan');
     clickByHand('#btn-toggle-explode');
   });
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForFunction(() => !app.scan.running);
   assert.equal(await page.evaluate(() => {
     const r = document.querySelector('#btn-toggle-explode').getBoundingClientRect();
@@ -97,16 +101,20 @@ export async function testHandUI(page) {
   assert.equal(zoomOut.pan, 'true');
   await page.evaluate(() => clickByHand('#btn-detail-fit'));
   await page.waitForFunction(() => !app.view.animating);
+  if (!(await page.isVisible('#btn-reset-parts'))) await page.click('details.hud-tools > summary');
   await page.evaluate(() => clickByHand('#btn-reset-parts'));
+  await page.evaluate(() => { const d = document.querySelector('details.hud-tools'); if (d) d.open = false; });
   await page.waitForTimeout(700);
   await page.evaluate(() => clickByHand('#btn-isolate-part'));
   assert.equal(await page.evaluate(() => app.selectedPartMesh), null);
   await page.waitForFunction(() => !app.view.animating);
-  // Floating labels share the same hand click behavior as actual buttons.
+  // Tapping a floating tag selects the underlying part via quick pinch + release.
   const tagName = await page.evaluate(() => {
     const tag = [...document.querySelectorAll('.ar-tag-item')].find(el => el.getClientRects().length && el.style.display !== 'none');
     const name = tag.id.slice(4);
-    clickByHand('#' + tag.id);
+    const p = aimButton('#' + tag.id);
+    pressAt(p);
+    for (let i = 0; i < 3; i++) frameHands([handAt(p.x, p.y, false)]);
     return name;
   });
   assert.equal(await page.evaluate(() => app.selectedPartMesh?.name), tagName);
@@ -117,12 +125,12 @@ export async function testHandUI(page) {
 
   // A small shift while thumb/index close should preserve the aimed button.
   await page.evaluate(() => {
-    const p = aimButton('.gesture-guide summary');
-    pressAt({ x: p.x, y: p.y + 28 });
+    const p = aimButton('details.hud-tools > summary');
+    pressAt({ x: p.x, y: p.y + 24 });
   });
-  assert(await page.evaluate(() => document.querySelector('.gesture-guide').open));
+  assert(await page.evaluate(() => document.querySelector('details.hud-tools').open));
   await page.screenshot({ path: 'test-results/hand-ui-click.png' });
-  await page.evaluate(() => clickByHand('.gesture-guide summary'));
+  await page.evaluate(() => clickByHand('details.hud-tools > summary'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(250);
   await page.evaluate(() => clickByHand('.pill-btn[data-part="Base"]'));

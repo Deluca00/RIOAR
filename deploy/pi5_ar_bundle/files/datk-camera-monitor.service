@@ -1,0 +1,14 @@
+[Unit]
+Description=DATK Pi 5 raw camera LAN monitor frame encoder
+After=datk-csi-cam.service network.target
+Requires=datk-csi-cam.service
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/bin/ffmpeg -hide_banner -loglevel warning -f v4l2 -input_format yuv420p -video_size 640x480 -framerate 12 -i /dev/video11 -an -c:v mjpeg -q:v 5 -f image2 -update 1 -y /dev/shm/datk-camera.jpg
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
